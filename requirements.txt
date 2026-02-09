@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+python-multipart
+httpx
+python-dotenv
+google-genai
+pillow
+boto3
+pymongo
+pydantic
+pydantic-settings
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+email-validator
+fal-client

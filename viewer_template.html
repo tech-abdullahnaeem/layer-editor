@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Template4 Scene Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #main-container {
+            display: flex;
+            gap: 20px;
+            height: 90vh;
+            width: 95vw;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #2a2a2a;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        #toolbar {
+            background: #1a1a1a;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #444;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #selected-info {
+            color: #ffc800;
+            margin-left: 15px;
+            font-weight: 600;
+        }
+
+        #canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: auto;
+        }
+
+        canvas {
+            border-radius: 5px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            cursor: default;
+        }
+
+        #side-panel {
+            width: 320px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #layers-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .panel-title {
+            color: #ffc800;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #444;
+        }
+
+        .layer-item {
+            background: #1a1a1a;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .layer-item:hover {
+            background: #333;
+            transform: translateX(5px);
+        }
+
+        .layer-item.selected {
+            border-color: #ffc800;
+            background: #333;
+        }
+
+        .layer-name {
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .layer-info {
+            color: #888;
+            font-size: 11px;
+        }
+
+        .visibility-toggle {
+            float: right;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        #properties-panel {
+            background: #1a1a1a;
+            padding: 15px;
+            border-top: 2px solid #444;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .property-group {
+            margin-bottom: 15px;
+        }
+
+        .property-label {
+            color: #aaa;
+            font-size: 12px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .property-value {
+            color: #fff;
+            background: #333;
+            padding: 8px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 3px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        #info {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="main-container">
+        <div id="canvas-wrapper">
+            <div id="toolbar">
+                <button onclick="resetScene()">🔄 Reset</button>
+                <button onclick="toggleGrid()">📐 Grid</button>
+                <button onclick="exportScene()">💾 Export</button>
+                <button onclick="toggleAllLayers()">👁️ Toggle All</button>
+                <span id="selected-info"></span>
+            </div>
+            <div id="canvas-container">
+                <canvas id="canvas"></canvas>
+            </div>
+        </div>
+
+        <div id="side-panel">
+            <div id="layers-panel">
+                <div class="panel-title">Layers</div>
+                <div id="layers-list"></div>
+            </div>
+            <div id="properties-panel">
+                <div class="panel-title">Properties</div>
+                <div id="properties-content">
+                    <p style="color: #888;">Select a layer to edit properties</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="info">Loading scene...</div>
+
+    <!-- External Scene Data -->
+    <script src="scene.js"></script>
+
+    <script>
+        let scene = null;
+        let images = {};
+        let canvas, ctx;
+        let selectedObject = null;
+        let isDragging = false;
+        let isResizing = false;
+        let isRotating = false;
+        let resizeHandle = null;
+        let dragOffset = { x: 0, y: 0 };
+        let initialRotation = 0;
+        let initialAngle = 0;
+        let showGrid = false;
+        let width, height;
+        let objects = [];
+
+        // Config
+        const HANDLE_SIZE = 10;
+        const ROTATE_HANDLE_OFFSET = 25;
+        const RESIZE_HANDLES = ['tl', 'tr', 'bl', 'br'];
+
+        async function loadScene() {
+            try {
+                // Check if SCENE_DATA is loaded
+                if (typeof SCENE_DATA === 'undefined') {
+                    throw new Error('SCENE_DATA not found. Is scene.js loaded?');
+                }
+
+                scene = SCENE_DATA;
+
+                // Extract objects from Template4 format
+                if (scene.pages && scene.pages[0] && scene.pages[0].objectList) {
+                    objects = scene.pages[0].objectList.filter(obj => obj.type === 'image');
+                    width = scene.PageWidths.double || 1024;
+                    height = scene.PageHeights.double || 512;
+                } else {
+                    throw new Error('Invalid scene format');
+                }
+
+                // Initialize rotation and visibility if not present
+                objects.forEach(obj => {
+                    if (typeof obj.RotateDegree === 'undefined') obj.RotateDegree = 0;
+                    if (typeof obj.IsVisible === 'undefined') obj.IsVisible = true;
+                });
+
+                await preloadImages();
+                initCanvas();
+                renderLayersList();
+                draw();
+
+                document.getElementById('info').textContent =
+                    `${objects.length} layers | ${width}x${height}px`;
+            } catch (e) {
+                console.error("Failed to load scene:", e);
+                document.getElementById('info').textContent = "Error loading scene: " + e.message;
+            }
+        }
+
+        function preloadImages() {
+            return Promise.all(objects.map((obj, idx) => {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.crossOrigin = "anonymous";
+                    img.onload = () => {
+                        images[obj.Id] = img;
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        // Try original src if DefaultImageUrl fails
+                        if (obj.originalSrc) {
+                            const img2 = new Image();
+                            img2.onload = () => {
+                                images[obj.Id] = img2;
+                                resolve();
+                            };
+                            img2.onerror = reject;
+                            img2.src = obj.originalSrc;
+                        } else {
+                            reject();
+                        }
+                    };
+                    img.src = obj.DefaultImageUrl || obj.originalSrc || `layer_${idx}.png`;
+                });
+            }));
+        }
+
+        function initCanvas() {
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            canvas.width = width;
+            canvas.height = height;
+
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('wheel', handleWheel, { passive: false });
+        }
+
+        function renderLayersList() {
+            const layersList = document.getElementById('layers-list');
+            layersList.innerHTML = '';
+
+            // Reverse to show top layers first
+            [...objects].reverse().forEach((obj, idx) => {
+                const layerDiv = document.createElement('div');
+                layerDiv.className = 'layer-item';
+                layerDiv.onclick = () => selectLayer(obj);
+
+                const visIcon = obj.IsVisible ? '👁️' : '👁️‍🗨️';
+                layerDiv.innerHTML = `
+                <span class="visibility-toggle" onclick="event.stopPropagation(); toggleLayerVisibility('${obj.Id}')">${visIcon}</span>
+                <div class="layer-name">${obj.Name || 'Layer ' + obj.elementIndex}</div>
+                <div class="layer-info">
+                    Position: (${Math.round(obj.X)}, ${Math.round(obj.Y)}) | 
+                    Size: ${Math.round(obj.Width)}×${Math.round(obj.Height)}
+                </div>
+            `;
+
+                layersList.appendChild(layerDiv);
+            });
+        }
+
+        function selectLayer(obj) {
+            selectedObject = obj;
+            updateLayerSelection();
+            updatePropertiesPanel();
+            draw();
+        }
+
+        function updateLayerSelection() {
+            document.querySelectorAll('.layer-item').forEach((el, idx) => {
+                const reversedIdx = objects.length - 1 - idx;
+                if (objects[reversedIdx] === selectedObject) {
+                    el.classList.add('selected');
+                } else {
+                    el.classList.remove('selected');
+                }
+            });
+
+            if (selectedObject) {
+                document.getElementById('selected-info').textContent =
+                    `Selected: ${selectedObject.Name}`;
+            } else {
+                document.getElementById('selected-info').textContent = '';
+            }
+        }
+
+        function updatePropertiesPanel() {
+            const panel = document.getElementById('properties-content');
+
+            if (!selectedObject) {
+                panel.innerHTML = '<p style="color: #888;">Select a layer to edit properties</p>';
+                return;
+            }
+
+            panel.innerHTML = `
+            <div class="property-group">
+                <label class="property-label">Position</label>
+                <div class="control-row">
+                    <span style="color: #aaa;">X:</span>
+                    <input type="number" value="${Math.round(selectedObject.X)}" 
+                           onchange="updateProperty('X', parseFloat(this.value))">
+                    <span style="color: #aaa;">Y:</span>
+                    <input type="number" value="${Math.round(selectedObject.Y)}" 
+                           onchange="updateProperty('Y', parseFloat(this.value))">
+                </div>
+            </div>
+            
+            <div class="property-group">
+                <label class="property-label">Size</label>
+                <div class="control-row">
+                    <span style="color: #aaa;">W:</span>
+                    <input type="number" value="${Math.round(selectedObject.Width)}" 
+                           onchange="updateProperty('Width', parseFloat(this.value))">
+                    <span style="color: #aaa;">H:</span>
+                    <input type="number" value="${Math.round(selectedObject.Height)}" 
+                           onchange="updateProperty('Height', parseFloat(this.value))">
+                </div>
+            </div>
+            
+            <div class="property-group">
+                <label class="property-label">Rotation: ${Math.round(selectedObject.RotateDegree * 180 / Math.PI)}°</label>
+                <input type="range" min="-180" max="180" value="${selectedObject.RotateDegree * 180 / Math.PI}" 
+                       oninput="updateProperty('RotateDegree', parseFloat(this.value) * Math.PI / 180)">
+            </div>
+            
+            <div class="property-group">
+                <label class="property-label">Scale</label>
+                <div class="control-row">
+                    <span style="color: #aaa;">X:</span>
+                    <input type="number" step="0.1" value="${selectedObject.scaleX}" 
+                           onchange="updateProperty('scaleX', parseFloat(this.value))">
+                    <span style="color: #aaa;">Y:</span>
+                    <input type="number" step="0.1" value="${selectedObject.scaleY}" 
+                           onchange="updateProperty('scaleY', parseFloat(this.value))">
+                </div>
+            </div>
+        `;
+        }
+
+        function updateProperty(prop, value) {
+            if (selectedObject) {
+                selectedObject[prop] = value;
+                renderLayersList();
+                draw();
+            }
+        }
+
+        function toggleLayerVisibility(layerId) {
+            const obj = objects.find(o => o.Id === layerId);
+            if (obj) {
+                obj.IsVisible = !obj.IsVisible;
+                renderLayersList();
+                draw();
+            }
+        }
+
+        function toggleAllLayers() {
+            const allVisible = objects.every(obj => obj.IsVisible);
+            objects.forEach(obj => obj.IsVisible = !allVisible);
+            renderLayersList();
+            draw();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+
+            if (showGrid) {
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = 0; x <= width; x += 50) {
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                }
+                for (let y = 0; y <= height; y += 50) {
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                }
+                ctx.stroke();
+            }
+
+            // Sort by PdfSortOrder
+            const sorted = [...objects].sort((a, b) => a.PdfSortOrder - b.PdfSortOrder);
+
+            sorted.forEach(obj => {
+                if (!obj.IsVisible) return;
+
+                const img = images[obj.Id];
+                if (img) {
+                    ctx.save();
+
+                    const cx = obj.X + obj.Width / 2;
+                    const cy = obj.Y + obj.Height / 2;
+                    ctx.translate(cx, cy);
+                    ctx.rotate(obj.RotateDegree || 0);
+                    ctx.scale(obj.scaleX || 1, obj.scaleY || 1);
+
+                    if (obj === selectedObject) {
+                        ctx.shadowColor = 'rgba(255, 200, 0, 0.8)';
+                        ctx.shadowBlur = 15;
+                    }
+
+                    ctx.drawImage(img, -obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+
+                    if (obj === selectedObject) {
+                        ctx.shadowBlur = 0;
+                        ctx.strokeStyle = '#ffc800';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+                        drawHandles(obj);
+                    }
+
+                    ctx.restore();
+                }
+            });
+        }
+
+        function drawHandles(obj) {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1;
+
+            const w = obj.Width;
+            const h = obj.Height;
+
+            const rects = [
+                { x: -w / 2 - HANDLE_SIZE / 2, y: -h / 2 - HANDLE_SIZE / 2 },
+                { x: w / 2 - HANDLE_SIZE / 2, y: -h / 2 - HANDLE_SIZE / 2 },
+                { x: -w / 2 - HANDLE_SIZE / 2, y: h / 2 - HANDLE_SIZE / 2 },
+                { x: w / 2 - HANDLE_SIZE / 2, y: h / 2 - HANDLE_SIZE / 2 }
+            ];
+
+            rects.forEach(r => {
+                ctx.fillRect(r.x, r.y, HANDLE_SIZE, HANDLE_SIZE);
+                ctx.strokeRect(r.x, r.y, HANDLE_SIZE, HANDLE_SIZE);
+            });
+
+            ctx.beginPath();
+            ctx.moveTo(0, -h / 2);
+            ctx.lineTo(0, -h / 2 - ROTATE_HANDLE_OFFSET);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, -h / 2 - ROTATE_HANDLE_OFFSET, HANDLE_SIZE / 2 + 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function toLocal(x, y, obj) {
+            const cx = obj.X + obj.Width / 2;
+            const cy = obj.Y + obj.Height / 2;
+            const dx = x - cx;
+            const dy = y - cy;
+            const rot = obj.RotateDegree || 0;
+            const sin = Math.sin(-rot);
+            const cos = Math.cos(-rot);
+            return {
+                x: (dx * cos - dy * sin) / (obj.scaleX || 1),
+                y: (dx * sin + dy * cos) / (obj.scaleY || 1)
+            };
+        }
+
+        function hitTestHandles(x, y, obj) {
+            const local = toLocal(x, y, obj);
+            const w = obj.Width;
+            const h = obj.Height;
+            const hs = HANDLE_SIZE / 2;
+
+            if (Math.abs(local.x - (-w / 2)) <= hs && Math.abs(local.y - (-h / 2)) <= hs) return 'tl';
+            if (Math.abs(local.x - (w / 2)) <= hs && Math.abs(local.y - (-h / 2)) <= hs) return 'tr';
+            if (Math.abs(local.x - (-w / 2)) <= hs && Math.abs(local.y - (h / 2)) <= hs) return 'bl';
+            if (Math.abs(local.x - (w / 2)) <= hs && Math.abs(local.y - (h / 2)) <= hs) return 'br';
+
+            const rotY = -h / 2 - ROTATE_HANDLE_OFFSET;
+            const dist = Math.sqrt(local.x * local.x + (local.y - rotY) * (local.y - rotY));
+            if (dist <= hs + 5) return 'rot';
+
+            return null;
+        }
+
+        function hitTestObject(x, y, obj) {
+            if (!obj.IsVisible) return false;
+            const local = toLocal(x, y, obj);
+            return Math.abs(local.x) <= obj.Width / 2 && Math.abs(local.y) <= obj.Height / 2;
+        }
+
+        function getHitObject(x, y) {
+            const sorted = [...objects].sort((a, b) => b.PdfSortOrder - a.PdfSortOrder);
+            for (const obj of sorted) {
+                if (hitTestObject(x, y, obj)) return obj;
+            }
+            return null;
+        }
+
+        function getMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+        }
+
+        function handleMouseDown(e) {
+            const pos = getMousePos(e);
+
+            if (selectedObject) {
+                const handle = hitTestHandles(pos.x, pos.y, selectedObject);
+                if (handle === 'rot') {
+                    isRotating = true;
+                    const cx = selectedObject.X + selectedObject.Width / 2;
+                    const cy = selectedObject.Y + selectedObject.Height / 2;
+                    initialAngle = Math.atan2(pos.y - cy, pos.x - cx);
+                    initialRotation = selectedObject.RotateDegree || 0;
+                    return;
+                } else if (handle) {
+                    isResizing = true;
+                    resizeHandle = handle;
+                    dragOffset = {
+                        x: pos.x, y: pos.y,
+                        ox: selectedObject.X, oy: selectedObject.Y,
+                        ow: selectedObject.Width, oh: selectedObject.Height
+                    };
+                    return;
+                }
+            }
+
+            const obj = getHitObject(pos.x, pos.y);
+
+            if (obj) {
+                selectedObject = obj;
+                isDragging = true;
+                dragOffset.x = pos.x - obj.X;
+                dragOffset.y = pos.y - obj.Y;
+                updateLayerSelection();
+                updatePropertiesPanel();
+                draw();
+            } else {
+                selectedObject = null;
+                updateLayerSelection();
+                updatePropertiesPanel();
+                draw();
+            }
+        }
+
+        function handleMouseMove(e) {
+            const pos = getMousePos(e);
+
+            if (isRotating && selectedObject) {
+                const cx = selectedObject.X + selectedObject.Width / 2;
+                const cy = selectedObject.Y + selectedObject.Height / 2;
+                const angle = Math.atan2(pos.y - cy, pos.x - cx);
+                selectedObject.RotateDegree = initialRotation + (angle - initialAngle);
+                updatePropertiesPanel();
+                draw();
+                return;
+            }
+
+            if (isResizing && selectedObject) {
+                const dx = pos.x - dragOffset.x;
+                const dy = pos.y - dragOffset.y;
+
+                dragOffset.x = pos.x;
+                dragOffset.y = pos.y;
+
+                if (resizeHandle.includes('r')) selectedObject.Width += dx;
+                if (resizeHandle.includes('l')) { selectedObject.X += dx; selectedObject.Width -= dx; }
+                if (resizeHandle.includes('b')) selectedObject.Height += dy;
+                if (resizeHandle.includes('t')) { selectedObject.Y += dy; selectedObject.Height -= dy; }
+
+                if (selectedObject.Width < 10) selectedObject.Width = 10;
+                if (selectedObject.Height < 10) selectedObject.Height = 10;
+
+                renderLayersList();
+                updatePropertiesPanel();
+                draw();
+                return;
+            }
+
+            if (isDragging && selectedObject) {
+                selectedObject.X = pos.x - dragOffset.x;
+                selectedObject.Y = pos.y - dragOffset.y;
+                renderLayersList();
+                updatePropertiesPanel();
+                draw();
+                return;
+            }
+
+            if (selectedObject) {
+                const handle = hitTestHandles(pos.x, pos.y, selectedObject);
+                if (handle) {
+                    canvas.style.cursor = handle === 'rot' ? 'grab' : 'nwse-resize';
+                    return;
+                }
+            }
+            const obj = getHitObject(pos.x, pos.y);
+            canvas.style.cursor = obj ? 'move' : 'default';
+        }
+
+        function handleMouseUp() {
+            isDragging = false;
+            isResizing = false;
+            isRotating = false;
+            resizeHandle = null;
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+            if (selectedObject && e.ctrlKey) {
+                const delta = e.deltaY > 0 ? 0.95 : 1.05;
+                selectedObject.scaleX = (selectedObject.scaleX || 1) * delta;
+                selectedObject.scaleY = (selectedObject.scaleY || 1) * delta;
+                updatePropertiesPanel();
+                draw();
+            }
+        }
+
+        function resetScene() {
+            objects.forEach(obj => {
+                obj.X = 0;
+                obj.Y = 0;
+                obj.RotateDegree = 0;
+                obj.scaleX = 1;
+                obj.scaleY = 1;
+            });
+            renderLayersList();
+            updatePropertiesPanel();
+            draw();
+        }
+
+        function toggleGrid() {
+            showGrid = !showGrid;
+            draw();
+        }
+
+        function exportScene() {
+            // Update scene with current state
+            scene.pages[0].objectList = objects;
+
+            const blob = new Blob([JSON.stringify(scene, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'scene_exported.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        window.onload = loadScene;
+    </script>
+</body>
+
+</html>
