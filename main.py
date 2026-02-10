@@ -263,6 +263,7 @@ def create_template4_scene_object(image_url: str, idx: int, width: int = 1024, h
         "ImageType": "Layer",
         "ImageExtension": "png",
         "IsGrayScale": False,
+        "IsGrayscale": False,
         "IsVisible": True,
         "IsHFlipped": False,
         "IsVFlipped": False,
@@ -270,6 +271,7 @@ def create_template4_scene_object(image_url: str, idx: int, width: int = 1024, h
         "Name": f"Layer {idx}",
         "PageNo": 0,
         "PdfSortOrder": idx + 1,
+        "SortOrder": idx + 1,
         "RotateDegree": 0,
         "Width": width,
         "X": 0,
@@ -279,6 +281,7 @@ def create_template4_scene_object(image_url: str, idx: int, width: int = 1024, h
         "stencilScale": 1,
         "scaleX": 1,
         "scaleY": 1,
+        "opacity": 100,
         "locked": False,
         "elementIndex": idx,
         "isSelected": False,
@@ -296,7 +299,10 @@ def create_template4_scene_object(image_url: str, idx: int, width: int = 1024, h
             "saturation": {"value": 50},
             "hue": {"value": 50},
             "grayscale": {"value": 0},
-            "blur": {"value": 0}
+            "blur": {"value": 0},
+            "tint": {"value": 0, "color": "#000"},
+            "vignette": {"value": 0},
+            "transparency": {"value": 100}
         },
         "animation": {
             "speed": 50,
@@ -308,6 +314,10 @@ def create_template4_scene_object(image_url: str, idx: int, width: int = 1024, h
             "distance": 50
         },
         "isCropped": False,
+        "isGradient": False,
+        "gradient": {"angle": 0, "colors": []},
+        "isAnimated": False,
+        "SvgProperty": None,
         "layerIndex": idx,
         "originalSrc": filename
     }
@@ -348,6 +358,11 @@ def create_template4_manifest(objects: list, width: int = 1024, height: int = 51
         "IsGrayscale": False,
         "isVideoEditor": False,
         "isVideo": False,
+        "isShowCrop": False,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pdfUrl": "",
+        "thumbnailURL": "",
         "pages": [{
             "objectList": objects
         }],

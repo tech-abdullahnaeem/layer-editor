@@ -3,270 +3,466 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Template4 Scene Viewer</title>
+    <title>Visual Engine - Layer Editor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e2e;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             overflow: hidden;
             height: 100vh;
+            color: #cdd6f4;
+        }
+
+        #app {
             display: flex;
+            height: 100vh;
+        }
+
+        /* ── Left Toolbar ── */
+        #left-toolbar {
+            width: 60px;
+            background: #181825;
+            display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
+            padding: 12px 0;
+            gap: 4px;
+            border-right: 1px solid #313244;
         }
-
-        #main-container {
-            display: flex;
-            gap: 20px;
-            height: 90vh;
-            width: 95vw;
+        .tool-btn {
+            width: 44px; height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            background: transparent;
+            border: none; border-radius: 10px;
+            color: #6c7086; cursor: pointer;
+            font-size: 16px;
+            transition: all 0.15s;
+            box-shadow: none;
+            padding: 0;
         }
+        .tool-btn:hover { background: #313244; color: #cdd6f4; transform: none; box-shadow: none; }
+        .tool-btn.active { background: #45475a; color: #cba6f7; }
+        .tool-sep { width: 30px; height: 1px; background: #313244; margin: 6px 0; }
 
-        #canvas-wrapper {
+        /* ── Canvas Area ── */
+        #canvas-area {
             flex: 1;
             display: flex;
             flex-direction: column;
-            background: #2a2a2a;
-            border-radius: 10px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-            overflow: hidden;
+            background: #1e1e2e;
         }
 
-        #toolbar {
-            background: #1a1a1a;
-            padding: 15px;
+        #top-bar {
+            height: 48px;
+            background: #181825;
+            border-bottom: 1px solid #313244;
             display: flex;
-            gap: 10px;
             align-items: center;
-            flex-wrap: wrap;
-            border-bottom: 2px solid #444;
+            padding: 0 16px;
+            gap: 8px;
+            font-size: 13px;
         }
-
-        button {
-            padding: 10px 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.3s;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        .top-btn {
+            padding: 6px 14px;
+            background: #313244;
+            border: none; border-radius: 6px;
+            color: #cdd6f4; cursor: pointer;
+            font-size: 12px; font-weight: 500;
+            transition: all 0.15s;
+            box-shadow: none;
         }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        #selected-info {
-            color: #ffc800;
-            margin-left: 15px;
-            font-weight: 600;
-        }
+        .top-btn:hover { background: #45475a; transform: none; box-shadow: none; }
+        .top-btn.primary { background: #cba6f7; color: #1e1e2e; }
+        .top-btn.primary:hover { background: #b4befe; }
+        .top-spacer { flex: 1; }
+        #zoom-display { color: #6c7086; font-size: 12px; }
 
         #canvas-container {
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            overflow: auto;
+            overflow: hidden;
+            position: relative;
+            background: #11111b;
+        }
+        #canvas-container canvas {
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
         }
 
-        canvas {
-            border-radius: 5px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
-            cursor: default;
-        }
-
-        #side-panel {
-            width: 320px;
-            background: #2a2a2a;
-            border-radius: 10px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        /* ── Right Panel ── */
+        #right-panel {
+            width: 300px;
+            background: #181825;
+            border-left: 1px solid #313244;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
-        #layers-panel {
+        .panel-tabs {
+            display: flex;
+            background: #11111b;
+            border-bottom: 1px solid #313244;
+        }
+        .panel-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c7086;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            border-bottom: 2px solid transparent;
+            transition: all 0.15s;
+            box-shadow: none;
+        }
+        .panel-tab:hover { color: #cdd6f4; transform: none; box-shadow: none; }
+        .panel-tab.active { color: #cba6f7; border-bottom-color: #cba6f7; }
+
+        .panel-content {
             flex: 1;
             overflow-y: auto;
-            padding: 15px;
-        }
-
-        .panel-title {
-            color: #ffc800;
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #444;
-        }
-
-        .layer-item {
-            background: #1a1a1a;
             padding: 12px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 2px solid transparent;
         }
 
-        .layer-item:hover {
-            background: #333;
-            transform: translateX(5px);
-        }
-
-        .layer-item.selected {
-            border-color: #ffc800;
-            background: #333;
-        }
-
-        .layer-name {
-            color: #fff;
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-
-        .layer-info {
-            color: #888;
-            font-size: 11px;
-        }
-
-        .visibility-toggle {
-            float: right;
-            cursor: pointer;
-            font-size: 18px;
-        }
-
-        #properties-panel {
-            background: #1a1a1a;
-            padding: 15px;
-            border-top: 2px solid #444;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-
-        .property-group {
-            margin-bottom: 15px;
-        }
-
-        .property-label {
-            color: #aaa;
-            font-size: 12px;
-            margin-bottom: 5px;
-            display: block;
-        }
-
-        .property-value {
-            color: #fff;
-            background: #333;
-            padding: 8px;
-            border-radius: 3px;
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            margin: 5px 0;
-        }
-
-        input[type="number"] {
-            width: 80px;
-            padding: 5px;
-            background: #333;
-            border: 1px solid #555;
-            color: #fff;
-            border-radius: 3px;
-        }
-
-        .control-row {
+        /* ── Layers List ── */
+        .layer-item {
             display: flex;
-            gap: 10px;
             align-items: center;
-            margin-bottom: 10px;
+            gap: 8px;
+            padding: 8px 10px;
+            margin-bottom: 4px;
+            background: #1e1e2e;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.15s;
         }
+        .layer-item:hover { background: #313244; }
+        .layer-item.selected { border-color: #cba6f7; background: #313244; }
+        .layer-thumb {
+            width: 36px; height: 36px;
+            border-radius: 4px;
+            background: #45475a;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .layer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .layer-meta { flex: 1; min-width: 0; }
+        .layer-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .layer-type { font-size: 10px; color: #6c7086; }
+        .layer-actions { display: flex; gap: 4px; }
+        .layer-act-btn {
+            width: 24px; height: 24px;
+            display: flex; align-items: center; justify-content: center;
+            background: transparent;
+            border: none; border-radius: 4px;
+            color: #6c7086; cursor: pointer;
+            font-size: 11px;
+            padding: 0; box-shadow: none;
+        }
+        .layer-act-btn:hover { background: #45475a; color: #cdd6f4; transform: none; box-shadow: none; }
+        .layer-act-btn.vis-off { color: #45475a; }
 
-        #info {
-            position: fixed;
-            bottom: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.8);
-            color: #fff;
-            padding: 10px 20px;
-            border-radius: 20px;
+        /* ── Properties ── */
+        .prop-section {
+            margin-bottom: 16px;
+        }
+        .prop-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #6c7086;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        .prop-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .prop-label {
+            font-size: 11px;
+            color: #6c7086;
+            width: 20px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .prop-input {
+            flex: 1;
+            padding: 5px 8px;
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 6px;
+            color: #cdd6f4;
+            font-size: 12px;
+            outline: none;
+        }
+        .prop-input:focus { border-color: #cba6f7; }
+        .prop-range {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: #313244;
+            border-radius: 2px;
+            outline: none;
+        }
+        .prop-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px; height: 14px;
+            background: #cba6f7;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .prop-range-val {
+            font-size: 11px;
+            color: #6c7086;
+            width: 32px;
+            text-align: right;
+        }
+        .prop-color {
+            width: 32px; height: 28px;
+            border: 1px solid #313244;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+        .prop-select {
+            flex: 1;
+            padding: 5px 8px;
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 6px;
+            color: #cdd6f4;
+            font-size: 12px;
+            outline: none;
+        }
+        .prop-select:focus { border-color: #cba6f7; }
+        .prop-textarea {
+            width: 100%;
+            padding: 8px;
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 6px;
+            color: #cdd6f4;
+            font-size: 12px;
+            outline: none;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+        .prop-textarea:focus { border-color: #cba6f7; }
+
+        .icon-btn-row {
+            display: flex;
+            gap: 4px;
+        }
+        .icon-toggle {
+            width: 32px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 6px;
+            color: #6c7086;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0; box-shadow: none;
+        }
+        .icon-toggle:hover { border-color: #45475a; color: #cdd6f4; transform: none; box-shadow: none; }
+        .icon-toggle.active { background: #cba6f7; color: #1e1e2e; border-color: #cba6f7; }
+
+        .action-btn {
+            width: 100%;
+            padding: 8px;
+            background: #313244;
+            border: none; border-radius: 6px;
+            color: #cdd6f4;
+            font-size: 12px;
+            cursor: pointer;
+            margin-bottom: 6px;
+            box-shadow: none;
+        }
+        .action-btn:hover { background: #45475a; transform: none; box-shadow: none; }
+        .action-btn.danger { color: #f38ba8; }
+        .action-btn.ai { background: linear-gradient(135deg, #cba6f7, #89b4fa); color: #1e1e2e; font-weight: 600; }
+        .action-btn.ai:hover { opacity: 0.9; }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 16px;
+            color: #6c7086;
             font-size: 12px;
         }
+        .empty-state i { font-size: 28px; margin-bottom: 10px; display: block; color: #45475a; }
 
-        ::-webkit-scrollbar {
-            width: 8px;
+        /* ── Info Bar ── */
+        #info-bar {
+            height: 28px;
+            background: #181825;
+            border-top: 1px solid #313244;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 11px;
+            color: #6c7086;
+            gap: 16px;
         }
 
-        ::-webkit-scrollbar-track {
-            background: #1a1a1a;
-        }
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #313244; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #45475a; }
 
-        ::-webkit-scrollbar-thumb {
-            background: #667eea;
-            border-radius: 4px;
-        }
+        /* ── Canvas cursor ── */
+        canvas { cursor: default; }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #764ba2;
+        /* ── Text edit overlay ── */
+        #text-edit-overlay {
+            position: absolute;
+            display: none;
+            z-index: 100;
+        }
+        #text-edit-overlay textarea {
+            background: transparent;
+            border: 2px solid #cba6f7;
+            color: inherit;
+            outline: none;
+            resize: none;
+            overflow: hidden;
+            font-family: inherit;
+        }
+        /* ── SVG Color Swatches ── */
+        .svg-color-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+        .svg-color-swatch {
+            width: 28px; height: 28px; border-radius: 6px;
+            border: 2px solid #45475a; cursor: pointer; position: relative;
+            transition: border-color 0.15s;
+        }
+        .svg-color-swatch:hover { border-color: #cba6f7; }
+        .svg-color-swatch input[type="color"] {
+            position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer;
+        }
+        /* ── CMYK Display ── */
+        .cmyk-display {
+            font-size: 10px; color: #6c7086; padding: 2px 6px;
+            background: #11111b; border-radius: 4px; font-family: monospace;
+        }
+        /* ── Eyedropper Preview ── */
+        #eyedropper-preview {
+            position: fixed;
+            display: none;
+            pointer-events: none;
+            z-index: 200;
+            width: 80px;
+            padding: 6px;
+            background: #1e1e2e;
+            border: 2px solid #cba6f7;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        #eyedropper-preview .color-circle {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 2px solid #45475a;
+            margin: 0 auto 4px;
+        }
+        #eyedropper-preview .color-hex {
+            font-size: 10px; color: #cdd6f4;
+            font-family: monospace;
         }
     </style>
 </head>
 
 <body>
-    <div id="main-container">
-        <div id="canvas-wrapper">
-            <div id="toolbar">
-                <button onclick="resetScene()">🔄 Reset</button>
-                <button onclick="toggleGrid()">📐 Grid</button>
-                <button onclick="exportScene()">💾 Export</button>
-                <button onclick="toggleAllLayers()">👁️ Toggle All</button>
-                <span id="selected-info"></span>
+    <div id="app">
+        <!-- Left Toolbar -->
+        <div id="left-toolbar">
+            <button class="tool-btn active" title="Select (V)" onclick="setTool('select')"><i class="fas fa-mouse-pointer"></i></button>
+            <button class="tool-btn" title="Color Picker (I)" onclick="setTool('eyedropper')"><i class="fas fa-eye-dropper"></i></button>
+            <button class="tool-btn" title="Add Text (T)" onclick="addTextLayer()"><i class="fas fa-font"></i></button>
+            <button class="tool-btn" title="Add Shape (S)" onclick="addShapeLayer()"><i class="fas fa-square"></i></button>
+            <button class="tool-btn" title="Upload Image" onclick="document.getElementById('image-upload').click()"><i class="fas fa-image"></i></button>
+            <input type="file" id="image-upload" accept="image/*" style="display:none" onchange="addImageLayer(this)">
+            <div class="tool-sep"></div>
+            <button class="tool-btn" title="Undo (Ctrl+Z)" onclick="undo()"><i class="fas fa-undo"></i></button>
+            <button class="tool-btn" title="Redo (Ctrl+Shift+Z)" onclick="redo()"><i class="fas fa-redo"></i></button>
+            <div class="tool-sep"></div>
+            <button class="tool-btn" title="Zoom In" onclick="zoomIn()"><i class="fas fa-search-plus"></i></button>
+            <button class="tool-btn" title="Zoom Out" onclick="zoomOut()"><i class="fas fa-search-minus"></i></button>
+            <button class="tool-btn" title="Fit to View" onclick="zoomFit()"><i class="fas fa-expand"></i></button>
+            <div class="tool-sep"></div>
+            <button class="tool-btn" title="Toggle Grid" onclick="toggleGrid()"><i class="fas fa-th"></i></button>
+        </div>
+
+        <!-- Canvas Area -->
+        <div id="canvas-area">
+            <div id="top-bar">
+                <span style="font-weight: 700; color: #cba6f7;"><i class="fas fa-layer-group"></i> Visual Engine</span>
+                <div class="top-spacer"></div>
+                <button class="top-btn" onclick="document.getElementById('json-upload').click()"><i class="fas fa-upload"></i> Upload JSON</button>
+                <input type="file" id="json-upload" accept=".json" style="display:none" onchange="importScene(this)">
+                <button class="top-btn" onclick="exportScenePNG()"><i class="fas fa-image"></i> Export PNG</button>
+                <button class="top-btn" onclick="exportScene()"><i class="fas fa-download"></i> Export JSON</button>
+                <button class="top-btn primary" onclick="resetScene()"><i class="fas fa-undo"></i> Reset</button>
             </div>
             <div id="canvas-container">
                 <canvas id="canvas"></canvas>
+                <div id="text-edit-overlay"></div>
+                <div id="eyedropper-preview">
+                    <div class="color-circle"></div>
+                    <div class="color-hex">#000000</div>
+                </div>
+            </div>
+            <div id="info-bar">
+                <span id="info-layers">0 layers</span>
+                <span id="info-size">0×0</span>
+                <span id="info-zoom">100%</span>
+                <span id="info-selected">No selection</span>
             </div>
         </div>
 
-        <div id="side-panel">
-            <div id="layers-panel">
-                <div class="panel-title">Layers</div>
+        <!-- Right Panel -->
+        <div id="right-panel">
+            <div class="panel-tabs">
+                <button class="panel-tab active" onclick="switchTab('layers')">Layers</button>
+                <button class="panel-tab" onclick="switchTab('properties')">Properties</button>
+                <button class="panel-tab" onclick="switchTab('effects')">Effects</button>
+            </div>
+            <div class="panel-content" id="panel-layers">
                 <div id="layers-list"></div>
             </div>
-            <div id="properties-panel">
-                <div class="panel-title">Properties</div>
+            <div class="panel-content" id="panel-properties" style="display:none;">
                 <div id="properties-content">
-                    <p style="color: #888;">Select a layer to edit properties</p>
+                    <div class="empty-state"><i class="fas fa-mouse-pointer"></i>Select a layer to edit</div>
+                </div>
+            </div>
+            <div class="panel-content" id="panel-effects" style="display:none;">
+                <div id="effects-content">
+                    <div class="empty-state"><i class="fas fa-sliders-h"></i>Select a layer for effects</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div id="info">Loading scene...</div>
-
     <!-- External Scene Data -->
     <script src="scene.js"></script>
 
     <script>
+        // ═══════════════════════════════════════════
+        // STATE
+        // ═══════════════════════════════════════════
         let scene = null;
         let images = {};
         let canvas, ctx;
@@ -279,73 +475,137 @@
         let initialRotation = 0;
         let initialAngle = 0;
         let showGrid = false;
-        let width, height;
+        let sceneWidth, sceneHeight;
         let objects = [];
+        let zoom = 1;
+        let panX = 0, panY = 0;
+        let currentTool = 'select';
+        let historyStack = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 50;
+        let isEditingText = false;
+        let isEyedropper = false;
+        let lastPickedColor = '#000000';
 
-        // Config
-        const HANDLE_SIZE = 10;
-        const ROTATE_HANDLE_OFFSET = 25;
-        const RESIZE_HANDLES = ['tl', 'tr', 'bl', 'br'];
+        const HANDLE_SIZE = 8;
+        const ROTATE_HANDLE_OFFSET = 22;
 
+        // ═══════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════
         async function loadScene() {
             try {
-                // Check if SCENE_DATA is loaded
-                if (typeof SCENE_DATA === 'undefined') {
-                    throw new Error('SCENE_DATA not found. Is scene.js loaded?');
-                }
-
+                if (typeof SCENE_DATA === 'undefined') throw new Error('SCENE_DATA not found');
                 scene = SCENE_DATA;
 
-                // Extract objects from Template4 format
                 if (scene.pages && scene.pages[0] && scene.pages[0].objectList) {
-                    objects = scene.pages[0].objectList.filter(obj => obj.type === 'image');
-                    width = scene.PageWidths.double || 1024;
-                    height = scene.PageHeights.double || 512;
+                    objects = scene.pages[0].objectList;
+                    sceneWidth = scene.PageWidths.double || 1024;
+                    sceneHeight = scene.PageHeights.double || 512;
                 } else {
                     throw new Error('Invalid scene format');
                 }
 
-                // Initialize rotation and visibility if not present
+                // Init defaults for all objects
                 objects.forEach(obj => {
                     if (typeof obj.RotateDegree === 'undefined') obj.RotateDegree = 0;
                     if (typeof obj.IsVisible === 'undefined') obj.IsVisible = true;
+                    if (typeof obj.opacity === 'undefined') {
+                        obj.opacity = obj.effects?.transparency?.value ?? (obj.Alpha ? parseInt(obj.Alpha) : 100);
+                    }
+                    if (typeof obj.locked === 'undefined') obj.locked = false;
+                    if (!obj.effects) obj.effects = {};
+                    const eDef = { brightness:50, contrast:50, saturation:50, hue:50, grayscale:0, blur:0, tint:0, vignette:0, transparency:100 };
+                    Object.keys(eDef).forEach(k => {
+                        if (!obj.effects[k]) obj.effects[k] = { value: eDef[k] };
+                    });
+                    if (!obj.effects.tint.color) obj.effects.tint.color = '#000000';
+                    // Text object compatibility with client format
+                    if (obj.type === 'text') {
+                        if (!obj.textShadow) obj.textShadow = { textEffect:'none', angle:0, distance:0, shadowBlur:0, shadowColor:'rgb(252,252,252)', transparency:0, shadowOffsetX:0, shadowOffsetY:0 };
+                        if (!obj.outLine) obj.outLine = { textEffect:'none', strokeWidth:0, strokeColor:'#000000' };
+                        if (!obj.verticalAlign) obj.verticalAlign = 'Middle';
+                        // Map client field names
+                        if (obj.fontFamily && !obj.FontFamily) obj.FontFamily = obj.fontFamily;
+                        if (obj.fontSize && !obj.FontSize) obj.FontSize = obj.fontSize;
+                        if (obj.color && !obj.Color) obj.Color = obj.color;
+                        if (obj.lineSpacing && !obj.LineHeight) obj.LineHeight = parseFloat(obj.lineSpacing);
+                        if (obj.isBold && !obj.FontWeight) obj.FontWeight = 'bold';
+                        if (obj.isItalic && !obj.FontStyle) obj.FontStyle = 'italic';
+                        if (obj.isUnderline && !obj.TextDecoration) obj.TextDecoration = 'underline';
+                        if (obj.isJustifyCenter) obj.TextAlign = 'center';
+                        else if (obj.isJustifyRight) obj.TextAlign = 'right';
+                        else if (obj.isJustifyLeft) obj.TextAlign = 'left';
+                        else if (obj.isJustify) obj.TextAlign = 'justify';
+                        // Extract text from HTML Value if present
+                        if (obj.IsHtml && obj.Value && !obj.Text) {
+                            try {
+                                const decoded = decodeURIComponent(obj.Value);
+                                const tmp = document.createElement('div');
+                                tmp.innerHTML = decoded;
+                                obj.Text = tmp.textContent || tmp.innerText || '';
+                            } catch(e) { obj.Text = 'Text'; }
+                        }
+                        if (!obj.Text) obj.Text = 'Text';
+                        // Init list/script/curve defaults
+                        if (typeof obj.isBulletList === 'undefined') obj.isBulletList = false;
+                        if (typeof obj.isNumberList === 'undefined') obj.isNumberList = false;
+                        if (typeof obj.isSubScript === 'undefined') obj.isSubScript = false;
+                        if (typeof obj.isSupperScript === 'undefined') obj.isSupperScript = false;
+                        if (typeof obj.isCurved === 'undefined') obj.isCurved = false;
+                        if (typeof obj.curveRadius === 'undefined') obj.curveRadius = 200;
+                        if (typeof obj.curvedHtml === 'undefined') obj.curvedHtml = '';
+                        if (typeof obj.unCurvedHtml === 'undefined') obj.unCurvedHtml = '';
+                        if (typeof obj.IsHtml === 'undefined') obj.IsHtml = true;
+                        if (!obj.ColorSystem) obj.ColorSystem = 'RGB';
+                        if (!obj.valuesForLeftPanel) obj.valuesForLeftPanel = {};
+                    }
+                    // SVG image detection for recoloring
+                    if (obj.type === 'image' && obj.DefaultImageUrl) {
+                        if (obj.DefaultImageUrl.toLowerCase().endsWith('.svg') || (obj.SvgProperty && obj.SvgProperty.content)) {
+                            if (!obj.SvgProperty) obj.SvgProperty = { content: '', colors: [] };
+                            if (!obj.SvgProperty.content && obj.DefaultImageUrl.toLowerCase().endsWith('.svg')) {
+                                loadSvgContent(obj);
+                            }
+                        }
+                    }
+                    // Shape defaults
+                    if (obj.type === 'shape') {
+                        if (!obj.DefaultColor) obj.DefaultColor = 'rgba(255,255,255,1)';
+                        if (!obj.shapeType) obj.shapeType = 'rectangle';
+                        if (typeof obj.StrokeWidth === 'undefined') obj.StrokeWidth = 0;
+                        if (!obj.StrokeColor) obj.StrokeColor = '#000000';
+                    }
                 });
 
                 await preloadImages();
                 initCanvas();
+                zoomFit();
                 renderLayersList();
                 draw();
-
-                document.getElementById('info').textContent =
-                    `${objects.length} layers | ${width}x${height}px`;
+                saveHistory();
+                updateInfoBar();
             } catch (e) {
                 console.error("Failed to load scene:", e);
-                document.getElementById('info').textContent = "Error loading scene: " + e.message;
+                document.getElementById('info-selected').textContent = "Error: " + e.message;
             }
         }
 
         function preloadImages() {
-            return Promise.all(objects.map((obj, idx) => {
-                return new Promise((resolve, reject) => {
+            const imageObjs = objects.filter(o => o.type === 'image');
+            return Promise.all(imageObjs.map((obj, idx) => {
+                return new Promise((resolve) => {
                     const img = new Image();
                     img.crossOrigin = "anonymous";
-                    img.onload = () => {
-                        images[obj.Id] = img;
-                        resolve();
-                    };
+                    img.onload = () => { images[obj.Id] = img; resolve(); };
                     img.onerror = () => {
-                        // Try original src if DefaultImageUrl fails
                         if (obj.originalSrc) {
                             const img2 = new Image();
-                            img2.onload = () => {
-                                images[obj.Id] = img2;
-                                resolve();
-                            };
-                            img2.onerror = reject;
+                            img2.crossOrigin = "anonymous";
+                            img2.onload = () => { images[obj.Id] = img2; resolve(); };
+                            img2.onerror = () => resolve();
                             img2.src = obj.originalSrc;
-                        } else {
-                            reject();
-                        }
+                        } else { resolve(); }
                     };
                     img.src = obj.DefaultImageUrl || obj.originalSrc || `layer_${idx}.png`;
                 });
@@ -355,235 +615,1401 @@
         function initCanvas() {
             canvas = document.getElementById('canvas');
             ctx = canvas.getContext('2d');
-            canvas.width = width;
-            canvas.height = height;
-
             canvas.addEventListener('mousedown', handleMouseDown);
             canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('dblclick', handleDblClick);
             window.addEventListener('mouseup', handleMouseUp);
             canvas.addEventListener('wheel', handleWheel, { passive: false });
+            window.addEventListener('keydown', handleKeyDown);
         }
 
-        function renderLayersList() {
-            const layersList = document.getElementById('layers-list');
-            layersList.innerHTML = '';
+        // ═══════════════════════════════════════════
+        // HISTORY (Undo/Redo)
+        // ═══════════════════════════════════════════
+        function saveHistory() {
+            const state = JSON.stringify(objects.map(o => ({...o})));
+            historyStack = historyStack.slice(0, historyIndex + 1);
+            historyStack.push(state);
+            if (historyStack.length > MAX_HISTORY) historyStack.shift();
+            historyIndex = historyStack.length - 1;
+        }
 
-            // Reverse to show top layers first
-            [...objects].reverse().forEach((obj, idx) => {
-                const layerDiv = document.createElement('div');
-                layerDiv.className = 'layer-item';
-                layerDiv.onclick = () => selectLayer(obj);
+        function undo() {
+            if (historyIndex <= 0) return;
+            historyIndex--;
+            restoreHistory();
+        }
 
-                const visIcon = obj.IsVisible ? '👁️' : '👁️‍🗨️';
-                layerDiv.innerHTML = `
-                <span class="visibility-toggle" onclick="event.stopPropagation(); toggleLayerVisibility('${obj.Id}')">${visIcon}</span>
-                <div class="layer-name">${obj.Name || 'Layer ' + obj.elementIndex}</div>
-                <div class="layer-info">
-                    Position: (${Math.round(obj.X)}, ${Math.round(obj.Y)}) | 
-                    Size: ${Math.round(obj.Width)}×${Math.round(obj.Height)}
-                </div>
-            `;
+        function redo() {
+            if (historyIndex >= historyStack.length - 1) return;
+            historyIndex++;
+            restoreHistory();
+        }
 
-                layersList.appendChild(layerDiv);
+        function restoreHistory() {
+            const parsed = JSON.parse(historyStack[historyIndex]);
+            objects.length = 0;
+            parsed.forEach(o => objects.push(o));
+            selectedObject = null;
+            preloadImages().then(() => {
+                renderLayersList();
+                updatePropertiesPanel();
+                updateEffectsPanel();
+                draw();
             });
+        }
+
+        // ═══════════════════════════════════════════
+        // TABS
+        // ═══════════════════════════════════════════
+        function switchTab(tab) {
+            document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel-content').forEach(c => c.style.display = 'none');
+            event.target.classList.add('active');
+            document.getElementById('panel-' + tab).style.display = 'block';
+        }
+
+        // ═══════════════════════════════════════════
+        // ZOOM
+        // ═══════════════════════════════════════════
+        function zoomIn() { zoom = Math.min(zoom * 1.2, 5); applyZoom(); }
+        function zoomOut() { zoom = Math.max(zoom / 1.2, 0.1); applyZoom(); }
+        function zoomFit() {
+            const container = document.getElementById('canvas-container');
+            const pad = 40;
+            const maxW = container.clientWidth - pad * 2;
+            const maxH = container.clientHeight - pad * 2;
+            zoom = Math.min(maxW / sceneWidth, maxH / sceneHeight, 2);
+            applyZoom();
+        }
+        function applyZoom() {
+            canvas.width = sceneWidth;
+            canvas.height = sceneHeight;
+            canvas.style.width = (sceneWidth * zoom) + 'px';
+            canvas.style.height = (sceneHeight * zoom) + 'px';
+            document.getElementById('info-zoom').textContent = Math.round(zoom * 100) + '%';
+            draw();
+        }
+
+        // ═══════════════════════════════════════════
+        // LAYERS LIST
+        // ═══════════════════════════════════════════
+        function renderLayersList() {
+            const list = document.getElementById('layers-list');
+            list.innerHTML = '';
+
+            [...objects].reverse().forEach((obj) => {
+                const div = document.createElement('div');
+                div.className = 'layer-item' + (obj === selectedObject ? ' selected' : '');
+                div.onclick = () => selectLayer(obj);
+
+                const isText = obj.type === 'text';
+                const isShape = obj.type === 'shape';
+                const thumbContent = isText
+                    ? `<i class="fas fa-font" style="color:#cba6f7;"></i>`
+                    : isShape
+                    ? `<i class="fas fa-square" style="color:${obj.DefaultColor||'#cba6f7'};"></i>`
+                    : (obj.DefaultImageUrl ? `<img src="${obj.DefaultImageUrl}" />` : `<i class="fas fa-image"></i>`);
+
+                div.innerHTML = `
+                    <div class="layer-thumb">${thumbContent}</div>
+                    <div class="layer-meta">
+                        <div class="layer-name">${obj.Name || 'Layer'}</div>
+                        <div class="layer-type">${isText ? 'Text' : isShape ? 'Shape' : 'Image'} · ${Math.round(obj.Width)}×${Math.round(obj.Height)}</div>
+                    </div>
+                    <div class="layer-actions">
+                        <button class="layer-act-btn ${!obj.IsVisible ? 'vis-off' : ''}" onclick="event.stopPropagation(); toggleVis('${obj.Id}')" title="Visibility">
+                            <i class="fas fa-${obj.IsVisible ? 'eye' : 'eye-slash'}"></i>
+                        </button>
+                        <button class="layer-act-btn" onclick="event.stopPropagation(); moveLayerUp('${obj.Id}')" title="Move Up">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <button class="layer-act-btn" onclick="event.stopPropagation(); moveLayerDown('${obj.Id}')" title="Move Down">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+            updateInfoBar();
         }
 
         function selectLayer(obj) {
             selectedObject = obj;
-            updateLayerSelection();
+            renderLayersList();
             updatePropertiesPanel();
+            updateEffectsPanel();
             draw();
         }
 
-        function updateLayerSelection() {
-            document.querySelectorAll('.layer-item').forEach((el, idx) => {
-                const reversedIdx = objects.length - 1 - idx;
-                if (objects[reversedIdx] === selectedObject) {
-                    el.classList.add('selected');
-                } else {
-                    el.classList.remove('selected');
-                }
-            });
+        function toggleVis(id) {
+            const obj = objects.find(o => o.Id === id);
+            if (obj) { obj.IsVisible = !obj.IsVisible; renderLayersList(); draw(); saveHistory(); }
+        }
 
-            if (selectedObject) {
-                document.getElementById('selected-info').textContent =
-                    `Selected: ${selectedObject.Name}`;
-            } else {
-                document.getElementById('selected-info').textContent = '';
+        function moveLayerUp(id) {
+            const idx = objects.findIndex(o => o.Id === id);
+            if (idx < objects.length - 1) {
+                [objects[idx], objects[idx+1]] = [objects[idx+1], objects[idx]];
+                objects.forEach((o,i) => o.PdfSortOrder = i + 1);
+                renderLayersList(); draw(); saveHistory();
             }
         }
 
+        function moveLayerDown(id) {
+            const idx = objects.findIndex(o => o.Id === id);
+            if (idx > 0) {
+                [objects[idx], objects[idx-1]] = [objects[idx-1], objects[idx]];
+                objects.forEach((o,i) => o.PdfSortOrder = i + 1);
+                renderLayersList(); draw(); saveHistory();
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // PROPERTIES PANEL
+        // ═══════════════════════════════════════════
         function updatePropertiesPanel() {
             const panel = document.getElementById('properties-content');
-
             if (!selectedObject) {
-                panel.innerHTML = '<p style="color: #888;">Select a layer to edit properties</p>';
+                panel.innerHTML = '<div class="empty-state"><i class="fas fa-mouse-pointer"></i>Select a layer to edit</div>';
                 return;
             }
+            const obj = selectedObject;
+            const isText = obj.type === 'text';
 
-            panel.innerHTML = `
-            <div class="property-group">
-                <label class="property-label">Position</label>
-                <div class="control-row">
-                    <span style="color: #aaa;">X:</span>
-                    <input type="number" value="${Math.round(selectedObject.X)}" 
-                           onchange="updateProperty('X', parseFloat(this.value))">
-                    <span style="color: #aaa;">Y:</span>
-                    <input type="number" value="${Math.round(selectedObject.Y)}" 
-                           onchange="updateProperty('Y', parseFloat(this.value))">
-                </div>
-            </div>
-            
-            <div class="property-group">
-                <label class="property-label">Size</label>
-                <div class="control-row">
-                    <span style="color: #aaa;">W:</span>
-                    <input type="number" value="${Math.round(selectedObject.Width)}" 
-                           onchange="updateProperty('Width', parseFloat(this.value))">
-                    <span style="color: #aaa;">H:</span>
-                    <input type="number" value="${Math.round(selectedObject.Height)}" 
-                           onchange="updateProperty('Height', parseFloat(this.value))">
-                </div>
-            </div>
-            
-            <div class="property-group">
-                <label class="property-label">Rotation: ${Math.round(selectedObject.RotateDegree * 180 / Math.PI)}°</label>
-                <input type="range" min="-180" max="180" value="${selectedObject.RotateDegree * 180 / Math.PI}" 
-                       oninput="updateProperty('RotateDegree', parseFloat(this.value) * Math.PI / 180)">
-            </div>
-            
-            <div class="property-group">
-                <label class="property-label">Scale</label>
-                <div class="control-row">
-                    <span style="color: #aaa;">X:</span>
-                    <input type="number" step="0.1" value="${selectedObject.scaleX}" 
-                           onchange="updateProperty('scaleX', parseFloat(this.value))">
-                    <span style="color: #aaa;">Y:</span>
-                    <input type="number" step="0.1" value="${selectedObject.scaleY}" 
-                           onchange="updateProperty('scaleY', parseFloat(this.value))">
-                </div>
-            </div>
-        `;
-        }
+            let html = '';
 
-        function updateProperty(prop, value) {
-            if (selectedObject) {
-                selectedObject[prop] = value;
-                renderLayersList();
-                draw();
+            // TEXT-SPECIFIC PROPERTIES
+            if (isText) {
+                html += `
+                <div class="prop-section">
+                    <div class="prop-section-title">Text Content</div>
+                    <textarea class="prop-textarea" oninput="updateProp('Text', this.value)">${obj.Text || ''}</textarea>
+                </div>
+                <div class="prop-section">
+                    <div class="prop-section-title">Typography</div>
+                    <div class="prop-row">
+                        <select class="prop-select" onchange="updateProp('FontFamily', this.value)">
+                            ${['Arial','Helvetica','Georgia','Times New Roman','Courier New','Verdana','Impact','Comic Sans MS','Trebuchet MS','Palatino']
+                              .map(f => `<option value="${f}" ${obj.FontFamily===f?'selected':''}>${f}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Size</label>
+                        <input type="number" class="prop-input" value="${obj.FontSize||32}" min="8" max="400"
+                               onchange="updateProp('FontSize', parseInt(this.value))">
+                        <label class="prop-label" style="width:auto;">Weight</label>
+                        <select class="prop-select" style="width:80px;" onchange="updateProp('FontWeight', this.value)">
+                            <option value="normal" ${obj.FontWeight==='normal'?'selected':''}>Normal</option>
+                            <option value="bold" ${obj.FontWeight==='bold'?'selected':''}>Bold</option>
+                            <option value="100" ${obj.FontWeight==='100'?'selected':''}>Thin</option>
+                            <option value="300" ${obj.FontWeight==='300'?'selected':''}>Light</option>
+                            <option value="900" ${obj.FontWeight==='900'?'selected':''}>Black</option>
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Color</label>
+                        <input type="color" class="prop-color" value="${obj.Color||'#ffffff'}"
+                               onchange="updateProp('Color', this.value)">
+                        <label class="prop-label" style="width:auto;">BG</label>
+                        <input type="color" class="prop-color" value="${obj.BackgroundColor||'#000000'}"
+                               onchange="updateProp('BackgroundColor', this.value)">
+                        <label style="font-size:11px; display:flex; align-items:center; gap:4px; color:#6c7086;">
+                            <input type="checkbox" ${obj.BackgroundEnabled?'checked':''}
+                                   onchange="updateProp('BackgroundEnabled', this.checked)"> BG
+                        </label>
+                    </div>
+                    <div class="prop-row">
+                        <span class="cmyk-display">CMYK: ${(() => { const _r=hexToRgb(obj.Color||'#ffffff'); const _c=rgbToCmyk(_r.r,_r.g,_r.b); return _c.c+'%, '+_c.m+'%, '+_c.y+'%, '+_c.k+'%'; })()}</span>
+                    </div>
+                    <div class="prop-row">
+                        <div class="icon-btn-row">
+                            <button class="icon-toggle ${obj.FontStyle==='italic'?'active':''}"
+                                    onclick="updateProp('FontStyle', selectedObject.FontStyle==='italic'?'normal':'italic')"><i class="fas fa-italic"></i></button>
+                            <button class="icon-toggle ${obj.TextDecoration==='underline'?'active':''}"
+                                    onclick="updateProp('TextDecoration', selectedObject.TextDecoration==='underline'?'none':'underline')"><i class="fas fa-underline"></i></button>
+                            <button class="icon-toggle ${obj.TextDecoration==='line-through'?'active':''}"
+                                    onclick="updateProp('TextDecoration', selectedObject.TextDecoration==='line-through'?'none':'line-through')"><i class="fas fa-strikethrough"></i></button>
+                        </div>
+                        <div class="icon-btn-row" style="margin-left:auto;">
+                            <button class="icon-toggle ${obj.TextAlign==='left'?'active':''}"
+                                    onclick="updateProp('TextAlign','left')"><i class="fas fa-align-left"></i></button>
+                            <button class="icon-toggle ${obj.TextAlign==='center'?'active':''}"
+                                    onclick="updateProp('TextAlign','center')"><i class="fas fa-align-center"></i></button>
+                            <button class="icon-toggle ${obj.TextAlign==='right'?'active':''}"
+                                    onclick="updateProp('TextAlign','right')"><i class="fas fa-align-right"></i></button>
+                            <button class="icon-toggle ${obj.TextAlign==='justify'?'active':''}"
+                                    onclick="updateProp('TextAlign','justify')"><i class="fas fa-align-justify"></i></button>
+                        </div>
+                    </div>
+                    <div class="prop-row">
+                        <div class="icon-btn-row">
+                            <button class="icon-toggle ${obj.isBulletList?'active':''}" onclick="toggleListType('bullet')" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+                            <button class="icon-toggle ${obj.isNumberList?'active':''}" onclick="toggleListType('number')" title="Number List"><i class="fas fa-list-ol"></i></button>
+                            <button class="icon-toggle ${obj.isSubScript?'active':''}" onclick="toggleScript('sub')" title="Subscript"><i class="fas fa-subscript"></i></button>
+                            <button class="icon-toggle ${obj.isSupperScript?'active':''}" onclick="toggleScript('super')" title="Superscript"><i class="fas fa-superscript"></i></button>
+                        </div>
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">V-Align</label>
+                        <select class="prop-select" onchange="updateProp('verticalAlign', this.value)">
+                            <option value="Top" ${obj.verticalAlign==='Top'?'selected':''}>Top</option>
+                            <option value="Middle" ${obj.verticalAlign==='Middle'?'selected':''}>Middle</option>
+                            <option value="Bottom" ${obj.verticalAlign==='Bottom'?'selected':''}>Bottom</option>
+                        </select>
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Line H</label>
+                        <input type="range" class="prop-range" min="0.8" max="3" step="0.1" value="${obj.LineHeight||1.4}"
+                               oninput="updateProp('LineHeight', parseFloat(this.value)); this.nextElementSibling.textContent=this.value">
+                        <span class="prop-range-val">${obj.LineHeight||1.4}</span>
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Letter</label>
+                        <input type="range" class="prop-range" min="-5" max="20" step="0.5" value="${obj.LetterSpacing||0}"
+                               oninput="updateProp('LetterSpacing', parseFloat(this.value)); this.nextElementSibling.textContent=this.value">
+                        <span class="prop-range-val">${obj.LetterSpacing||0}</span>
+                    </div>
+                </div>
+                <div class="prop-section">
+                    <div class="prop-section-title">Curved Text</div>
+                    <div class="prop-row">
+                        <label style="font-size:11px; display:flex; align-items:center; gap:4px; color:#6c7086;">
+                            <input type="checkbox" ${obj.isCurved?'checked':''}
+                                   onchange="updateProp('isCurved', this.checked)"> Enable Curve
+                        </label>
+                    </div>
+                    ${obj.isCurved ? `
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Radius</label>
+                        <input type="range" class="prop-range" min="50" max="500" step="10" value="${obj.curveRadius||200}"
+                               oninput="updateProp('curveRadius', parseInt(this.value)); this.nextElementSibling.textContent=this.value">
+                        <span class="prop-range-val">${obj.curveRadius||200}</span>
+                    </div>` : ''}
+                </div>
+                <div class="prop-section">
+                    <div class="prop-section-title">Text Shadow</div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">X</label>
+                        <input type="number" class="prop-input" style="width:55px;" value="${obj.textShadow?.shadowOffsetX||0}"
+                               onchange="updateTextShadow('shadowOffsetX', parseFloat(this.value))">
+                        <label class="prop-label" style="width:auto;">Y</label>
+                        <input type="number" class="prop-input" style="width:55px;" value="${obj.textShadow?.shadowOffsetY||0}"
+                               onchange="updateTextShadow('shadowOffsetY', parseFloat(this.value))">
+                        <label class="prop-label" style="width:auto;">Blur</label>
+                        <input type="number" class="prop-input" style="width:55px;" value="${obj.textShadow?.shadowBlur||0}" min="0" max="50"
+                               onchange="updateTextShadow('shadowBlur', parseFloat(this.value))">
+                    </div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Color</label>
+                        <input type="color" class="prop-color" value="${rgbToHex(obj.textShadow?.shadowColor)||'#fcfcfc'}"
+                               onchange="updateTextShadow('shadowColor', this.value)">
+                    </div>
+                </div>
+                <div class="prop-section">
+                    <div class="prop-section-title">Text Outline</div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Width</label>
+                        <input type="number" class="prop-input" style="width:60px;" value="${obj.outLine?.strokeWidth||0}" min="0" max="20"
+                               onchange="updateOutLine('strokeWidth', parseFloat(this.value))">
+                        <label class="prop-label" style="width:auto;">Color</label>
+                        <input type="color" class="prop-color" value="${obj.outLine?.strokeColor||'#000000'}"
+                               onchange="updateOutLine('strokeColor', this.value)">
+                    </div>
+                </div>`;
             }
-        }
 
-        function toggleLayerVisibility(layerId) {
-            const obj = objects.find(o => o.Id === layerId);
-            if (obj) {
-                obj.IsVisible = !obj.IsVisible;
-                renderLayersList();
-                draw();
+            // SHAPE-SPECIFIC PROPERTIES
+            if (obj.type === 'shape') {
+                html += `
+                <div class="prop-section">
+                    <div class="prop-section-title">Shape</div>
+                    <div class="prop-row">
+                        <label class="prop-label" style="width:auto;">Fill</label>
+                        <input type="color" class="prop-color" value="${rgbToHex(obj.DefaultColor)||'#ffffff'}"
+                               onchange="updateProp('DefaultColor', this.value)">
+                        <label class="prop-label" style="width:auto;">Stroke</label>
+                        <input type="number" class="prop-input" style="width:50px;" value="${obj.StrokeWidth||0}" min="0" max="20"
+                               onchange="updateProp('StrokeWidth', parseFloat(this.value))">
+                        <input type="color" class="prop-color" value="${obj.StrokeColor||'#000000'}"
+                               onchange="updateProp('StrokeColor', this.value)">
+                    </div>
+                </div>`;
             }
+
+            // IMAGE-SPECIFIC PROPERTIES
+            if (obj.type === 'image') {
+                html += `
+                <div class="prop-section">
+                    <div class="prop-section-title">Image</div>
+                    <div class="prop-row">
+                        <button class="top-btn" style="flex:1; font-size:11px;" onclick="document.getElementById('image-replace').click()">
+                            <i class="fas fa-exchange-alt"></i> Replace Image
+                        </button>
+                        <input type="file" id="image-replace" accept="image/*" style="display:none" onchange="replaceImageLayer(this)">
+                    </div>
+                    ${obj.DefaultImageUrl && !obj.DefaultImageUrl.startsWith('data:') ? `<div class="prop-row" style="word-break:break-all; font-size:10px; color:#6c7086; max-height:40px; overflow:hidden;">${obj.DefaultImageUrl.split('/').pop()}</div>` : ''}
+                    ${obj.DefaultImageUrl && obj.DefaultImageUrl.startsWith('data:') ? '<div class="prop-row" style="font-size:10px; color:#6c7086;"><i class="fas fa-check-circle" style="color:#a6e3a1;"></i> Local image (embedded)</div>' : ''}
+                </div>`;
+            }
+
+            // SVG RECOLORING (for image objects with SVG)
+            if (obj.type === 'image' && obj.SvgProperty && obj.SvgProperty.colors && obj.SvgProperty.colors.length > 0) {
+                html += `
+                <div class="prop-section">
+                    <div class="prop-section-title">SVG Colors</div>
+                    <div class="svg-color-row">
+                        ${obj.SvgProperty.colors.map((c, i) => `
+                            <div class="svg-color-swatch" style="background: ${c.replacement || c.original};" title="Original: ${c.original}">
+                                <input type="color" value="${rgbToHex(c.replacement || c.original)}"
+                                       onchange="recolorSvg(${i}, this.value)">
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+
+            // NAME
+            html += `
+            <div class="prop-section">
+                <div class="prop-section-title">Layer</div>
+                <div class="prop-row">
+                    <input class="prop-input" style="flex:1;" value="${obj.Name||''}" 
+                           onchange="updateProp('Name', this.value);" placeholder="Layer name">
+                </div>
+            </div>`;
+
+            // TRANSFORM
+            html += `
+            <div class="prop-section">
+                <div class="prop-section-title">Transform</div>
+                <div class="prop-row">
+                    <span class="prop-label">X</span>
+                    <input type="number" class="prop-input" value="${Math.round(obj.X)}" onchange="updateProp('X', parseFloat(this.value))">
+                    <span class="prop-label">Y</span>
+                    <input type="number" class="prop-input" value="${Math.round(obj.Y)}" onchange="updateProp('Y', parseFloat(this.value))">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label">W</span>
+                    <input type="number" class="prop-input" value="${Math.round(obj.Width)}" onchange="updateProp('Width', parseFloat(this.value))">
+                    <span class="prop-label">H</span>
+                    <input type="number" class="prop-input" value="${Math.round(obj.Height)}" onchange="updateProp('Height', parseFloat(this.value))">
+                </div>
+                <div class="prop-row">
+                    <span class="prop-label" style="width:auto;"><i class="fas fa-sync-alt" style="font-size:10px;"></i></span>
+                    <input type="range" class="prop-range" min="-180" max="180" value="${Math.round((obj.RotateDegree||0) * 180 / Math.PI)}"
+                           oninput="updateProp('RotateDegree', parseFloat(this.value) * Math.PI / 180); this.nextElementSibling.textContent=this.value+'°'">
+                    <span class="prop-range-val">${Math.round((obj.RotateDegree||0) * 180 / Math.PI)}°</span>
+                </div>
+            </div>
+
+            <div class="prop-section">
+                <div class="prop-section-title">Appearance</div>
+                <div class="prop-row">
+                    <span class="prop-label" style="width:auto;">Opacity</span>
+                    <input type="range" class="prop-range" min="0" max="100" value="${obj.opacity ?? 100}"
+                           oninput="updateProp('opacity', parseInt(this.value)); this.nextElementSibling.textContent=this.value+'%'">
+                    <span class="prop-range-val">${obj.opacity ?? 100}%</span>
+                </div>
+                <div class="prop-row">
+                    <div class="icon-btn-row">
+                        <button class="icon-toggle ${obj.IsHFlipped?'active':''}"
+                                onclick="updateProp('IsHFlipped', !selectedObject.IsHFlipped)" title="Flip H">
+                            <i class="fas fa-arrows-alt-h"></i>
+                        </button>
+                        <button class="icon-toggle ${obj.IsVFlipped?'active':''}"
+                                onclick="updateProp('IsVFlipped', !selectedObject.IsVFlipped)" title="Flip V">
+                            <i class="fas fa-arrows-alt-v"></i>
+                        </button>
+                        <button class="icon-toggle ${obj.locked?'active':''}"
+                                onclick="updateProp('locked', !selectedObject.locked)" title="Lock">
+                            <i class="fas fa-${obj.locked?'lock':'lock-open'}"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>`;
+
+            // ACTIONS
+            html += `
+            <div class="prop-section">
+                <div class="prop-section-title">Actions</div>
+                <button class="action-btn" onclick="duplicateLayer()"><i class="fas fa-copy"></i> Duplicate Layer</button>
+                <button class="action-btn danger" onclick="deleteLayer()"><i class="fas fa-trash"></i> Delete Layer</button>
+            </div>`;
+
+            panel.innerHTML = html;
+            document.getElementById('info-selected').textContent = obj.Name || 'Layer';
         }
 
-        function toggleAllLayers() {
-            const allVisible = objects.every(obj => obj.IsVisible);
-            objects.forEach(obj => obj.IsVisible = !allVisible);
+        function updateProp(prop, value) {
+            if (!selectedObject) return;
+            selectedObject[prop] = value;
+            if (prop === 'Text' || prop === 'FontSize' || prop === 'FontFamily' || prop === 'FontWeight' ||
+                prop === 'FontStyle' || prop === 'TextAlign' || prop === 'LineHeight' || prop === 'LetterSpacing') {
+                autoSizeText(selectedObject);
+            }
+            // Regenerate HTML for text objects on any property change
+            if (selectedObject.type === 'text') {
+                generateTextHtml(selectedObject);
+            }
             renderLayersList();
+            updatePropertiesPanel();
+            updateEffectsPanel();
             draw();
+            saveHistory();
+        }
+
+        // ═══════════════════════════════════════════
+        // EFFECTS PANEL
+        // ═══════════════════════════════════════════
+        function updateEffectsPanel() {
+            const panel = document.getElementById('effects-content');
+            if (!selectedObject) {
+                panel.innerHTML = '<div class="empty-state"><i class="fas fa-sliders-h"></i>Select a layer for effects</div>';
+                return;
+            }
+            const e = selectedObject.effects || {};
+            const defs = [
+                { key: 'brightness', label: 'Brightness', icon: 'sun', min: 0, max: 100, def: 50 },
+                { key: 'contrast', label: 'Contrast', icon: 'adjust', min: 0, max: 100, def: 50 },
+                { key: 'saturation', label: 'Saturation', icon: 'palette', min: 0, max: 100, def: 50 },
+                { key: 'hue', label: 'Hue Rotate', icon: 'rainbow', min: 0, max: 100, def: 50 },
+                { key: 'grayscale', label: 'Grayscale', icon: 'circle-half-stroke', min: 0, max: 100, def: 0 },
+                { key: 'blur', label: 'Blur', icon: 'droplet', min: 0, max: 20, def: 0 },
+                { key: 'tint', label: 'Tint', icon: 'eye-dropper', min: 0, max: 100, def: 0 },
+                { key: 'vignette', label: 'Vignette', icon: 'circle', min: 0, max: 100, def: 0 },
+                { key: 'transparency', label: 'Transparency', icon: 'eye', min: 0, max: 100, def: 100 },
+            ];
+
+            let html = '<div class="prop-section"><div class="prop-section-title">Image Effects</div>';
+            defs.forEach(d => {
+                const val = e[d.key]?.value ?? d.def;
+                html += `
+                <div class="prop-row">
+                    <span class="prop-label" style="width:auto; font-size:10px;"><i class="fas fa-${d.icon}"></i></span>
+                    <input type="range" class="prop-range" min="${d.min}" max="${d.max}" value="${val}"
+                           oninput="updateEffect('${d.key}', parseInt(this.value)); this.nextElementSibling.textContent=this.value">
+                    <span class="prop-range-val">${val}</span>
+                </div>`;
+            });
+            // Tint color picker
+            const tintColor = e.tint?.color || '#000000';
+            html += `
+            <div class="prop-row">
+                <span class="prop-label" style="width:auto; font-size:10px;">Tint Color</span>
+                <input type="color" class="prop-color" value="${tintColor}"
+                       onchange="updateTintColor(this.value)">
+            </div>`;
+            html += `<button class="action-btn" onclick="resetEffects()" style="margin-top:8px;"><i class="fas fa-undo"></i> Reset Effects</button>`;
+            html += '</div>';
+            panel.innerHTML = html;
+        }
+
+        function updateEffect(key, value) {
+            if (!selectedObject) return;
+            if (!selectedObject.effects) selectedObject.effects = {};
+            if (!selectedObject.effects[key]) selectedObject.effects[key] = {};
+            selectedObject.effects[key].value = value;
+            draw();
+            saveHistory();
+        }
+
+        function updateTintColor(color) {
+            if (!selectedObject) return;
+            if (!selectedObject.effects.tint) selectedObject.effects.tint = { value: 0 };
+            selectedObject.effects.tint.color = color;
+            draw(); saveHistory();
+        }
+
+        function updateTextShadow(key, value) {
+            if (!selectedObject || selectedObject.type !== 'text') return;
+            if (!selectedObject.textShadow) selectedObject.textShadow = { textEffect:'none', angle:0, distance:0, shadowBlur:0, shadowColor:'#fcfcfc', transparency:0, shadowOffsetX:0, shadowOffsetY:0 };
+            selectedObject.textShadow[key] = value;
+            if (selectedObject.textShadow.shadowBlur > 0 || selectedObject.textShadow.shadowOffsetX !== 0 || selectedObject.textShadow.shadowOffsetY !== 0) {
+                selectedObject.textShadow.textEffect = 'shadow';
+            } else {
+                selectedObject.textShadow.textEffect = 'none';
+            }
+            draw(); saveHistory(); updatePropertiesPanel();
+        }
+
+        function updateOutLine(key, value) {
+            if (!selectedObject || selectedObject.type !== 'text') return;
+            if (!selectedObject.outLine) selectedObject.outLine = { textEffect:'none', strokeWidth:0, strokeColor:'#000000' };
+            selectedObject.outLine[key] = value;
+            selectedObject.outLine.textEffect = selectedObject.outLine.strokeWidth > 0 ? 'outline' : 'none';
+            draw(); saveHistory(); updatePropertiesPanel();
+        }
+
+        function rgbToHex(color) {
+            if (!color) return '#000000';
+            if (color.startsWith('#')) return color;
+            const match = color.match(/\d+/g);
+            if (!match || match.length < 3) return '#000000';
+            return '#' + match.slice(0,3).map(c => parseInt(c).toString(16).padStart(2,'0')).join('');
+        }
+
+        function resetEffects() {
+            if (!selectedObject) return;
+            selectedObject.effects = {
+                brightness: {value:50}, contrast: {value:50}, saturation: {value:50},
+                hue: {value:50}, grayscale: {value:0}, blur: {value:0},
+                tint: {value:0, color:'#000000'}, vignette: {value:0}, transparency: {value:100}
+            };
+            updateEffectsPanel();
+            draw();
+            saveHistory();
+        }
+
+        // ═══════════════════════════════════════════
+        // TEXT LAYERS
+        // ═══════════════════════════════════════════
+        function addImageLayer(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                const img = new Image();
+                img.onload = function() {
+                    // Scale image to fit within scene while keeping aspect ratio
+                    let w = img.naturalWidth;
+                    let h = img.naturalHeight;
+                    const maxW = sceneWidth * 0.6;
+                    const maxH = sceneHeight * 0.6;
+                    if (w > maxW || h > maxH) {
+                        const ratio = Math.min(maxW / w, maxH / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+
+                    const id = 'image-' + Date.now();
+                    const imageObj = {
+                        type: 'image',
+                        Id: id,
+                        Name: file.name.replace(/\.[^/.]+$/, '') || 'Image',
+                        DefaultImageUrl: dataUrl,
+                        originalSrc: dataUrl,
+                        X: Math.round((sceneWidth - w) / 2),
+                        Y: Math.round((sceneHeight - h) / 2),
+                        Width: w,
+                        Height: h,
+                        RotateDegree: 0,
+                        scaleX: 1,
+                        scaleY: 1,
+                        IsVisible: true,
+                        IsHFlipped: false,
+                        IsVFlipped: false,
+                        locked: false,
+                        opacity: 100,
+                        Alpha: '100',
+                        PdfSortOrder: objects.length + 1,
+                        SortOrder: objects.length + 1,
+                        elementIndex: objects.length,
+                        layerIndex: objects.length,
+                        AllowMove: 'true',
+                        AllowResize: 'true',
+                        AllowRotate: 'true',
+                        isEditableForRightPanel: false,
+                        SvgProperty: {},
+                        animation: { speed:50, style:'', startTime:0, duration:0, onEnter:false, onExit:false, distance:50 },
+                        effects: { brightness:{value:50}, contrast:{value:50}, saturation:{value:50}, hue:{value:50}, grayscale:{value:0}, blur:{value:0}, tint:{value:0,color:'#000000'}, vignette:{value:0}, transparency:{value:100} }
+                    };
+
+                    // Check if SVG
+                    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                        imageObj.SvgProperty = { content: '', colors: [] };
+                        // Read SVG text for recoloring
+                        const svgReader = new FileReader();
+                        svgReader.onload = function(se) {
+                            imageObj.SvgProperty.content = se.target.result;
+                            // Extract colors from SVG
+                            const colorRegex = /#[0-9a-fA-F]{3,8}|rgb\([^)]+\)|rgba\([^)]+\)/g;
+                            const foundColors = [...new Set((se.target.result.match(colorRegex) || []))];
+                            imageObj.SvgProperty.colors = foundColors.slice(0, 20).map(c => ({ original: c, replacement: c }));
+                            updatePropertiesPanel();
+                        };
+                        svgReader.readAsText(file);
+                    }
+
+                    images[id] = img;
+                    objects.push(imageObj);
+                    selectedObject = imageObj;
+                    renderLayersList();
+                    updatePropertiesPanel();
+                    updateEffectsPanel();
+                    switchTab('properties');
+                    document.querySelectorAll('.panel-tab')[1].click();
+                    draw();
+                    saveHistory();
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+            input.value = ''; // Reset so same file can be re-uploaded
+        }
+
+        function replaceImageLayer(input) {
+            if (!input.files || !input.files[0] || !selectedObject || selectedObject.type !== 'image') return;
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                const img = new Image();
+                img.onload = function() {
+                    selectedObject.DefaultImageUrl = dataUrl;
+                    selectedObject.originalSrc = dataUrl;
+                    images[selectedObject.Id] = img;
+                    // Clear effects cache so they re-render
+                    selectedObject._effectsCache = null;
+
+                    // Handle SVG replacement
+                    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                        selectedObject.SvgProperty = { content: '', colors: [] };
+                        const svgReader = new FileReader();
+                        svgReader.onload = function(se) {
+                            selectedObject.SvgProperty.content = se.target.result;
+                            const colorRegex = /#[0-9a-fA-F]{3,8}|rgb\([^)]+\)|rgba\([^)]+\)/g;
+                            const foundColors = [...new Set((se.target.result.match(colorRegex) || []))];
+                            selectedObject.SvgProperty.colors = foundColors.slice(0, 20).map(c => ({ original: c, replacement: c }));
+                            updatePropertiesPanel();
+                        };
+                        svgReader.readAsText(file);
+                    } else {
+                        selectedObject.SvgProperty = {};
+                    }
+
+                    updatePropertiesPanel();
+                    draw();
+                    saveHistory();
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
+
+        function addTextLayer() {
+            const id = 'text-' + Date.now();
+            const textObj = {
+                type: 'text',
+                Id: id,
+                Name: 'Text',
+                Text: 'Click to edit',
+                FontFamily: 'Arial',
+                FontSize: 48,
+                FontWeight: 'bold',
+                FontStyle: 'normal',
+                Color: '#ffffff',
+                BackgroundColor: '#000000',
+                BackgroundEnabled: false,
+                TextAlign: 'center',
+                TextDecoration: 'none',
+                LineHeight: 1.4,
+                LetterSpacing: 0,
+                verticalAlign: 'Middle',
+                X: sceneWidth / 2 - 150,
+                Y: sceneHeight / 2 - 30,
+                Width: 300,
+                Height: 60,
+                RotateDegree: 0,
+                scaleX: 1,
+                scaleY: 1,
+                IsVisible: true,
+                IsHFlipped: false,
+                IsVFlipped: false,
+                locked: false,
+                opacity: 100,
+                PdfSortOrder: objects.length + 1,
+                SortOrder: objects.length + 1,
+                elementIndex: objects.length,
+                layerIndex: objects.length,
+                AllowMove: 'true',
+                AllowResize: 'true',
+                AllowRotate: 'true',
+                isEditableForRightPanel: false,
+                IsHtml: true,
+                Value: '',
+                modifiedHtml: '',
+                isBulletList: false,
+                isNumberList: false,
+                isSubScript: false,
+                isSupperScript: false,
+                isCurved: false,
+                curveRadius: 200,
+                curvedHtml: '',
+                unCurvedHtml: '',
+                ColorSystem: 'RGB',
+                valuesForLeftPanel: {},
+                textShadow: { textEffect:'none', angle:0, distance:0, shadowBlur:0, shadowColor:'rgb(252,252,252)', transparency:0, shadowOffsetX:0, shadowOffsetY:0 },
+                outLine: { textEffect:'none', strokeWidth:0, strokeColor:'#000000' },
+                animation: { speed:50, style:'', startTime:0, duration:0, onEnter:false, onExit:false, distance:50 },
+                effects: { brightness:{value:50}, contrast:{value:50}, saturation:{value:50}, hue:{value:50}, grayscale:{value:0}, blur:{value:0}, tint:{value:0,color:'#000000'}, vignette:{value:0}, transparency:{value:100} }
+            };
+            generateTextHtml(textObj);
+            autoSizeText(textObj);
+            objects.push(textObj);
+            selectedObject = textObj;
+            renderLayersList();
+            updatePropertiesPanel();
+            updateEffectsPanel();
+            switchTab('properties');
+            document.querySelectorAll('.panel-tab')[1].click();
+            draw();
+            saveHistory();
+        }
+
+        function addShapeLayer() {
+            const id = 'shape-' + Date.now();
+            const shapeObj = {
+                type: 'shape',
+                shapeType: 'rectangle',
+                Id: id,
+                Name: 'Shape',
+                DefaultColor: 'rgba(203,166,247,0.5)',
+                StrokeWidth: 0,
+                StrokeColor: '#000000',
+                Alpha: '100',
+                X: sceneWidth / 2 - 100,
+                Y: sceneHeight / 2 - 50,
+                Width: 200,
+                Height: 100,
+                RotateDegree: 0,
+                scaleX: 1,
+                scaleY: 1,
+                IsVisible: true,
+                IsHFlipped: false,
+                IsVFlipped: false,
+                locked: false,
+                opacity: 100,
+                PdfSortOrder: objects.length + 1,
+                SortOrder: objects.length + 1,
+                elementIndex: objects.length,
+                AllowMove: 'true',
+                AllowResize: 'true',
+                AllowRotate: 'true',
+                isEditableForRightPanel: false,
+                animation: { speed:50, style:'', startTime:0, duration:0, onEnter:false, onExit:false, distance:50 },
+                effects: { brightness:{value:50}, contrast:{value:50}, saturation:{value:50}, hue:{value:50}, grayscale:{value:0}, blur:{value:0}, tint:{value:0,color:'#000000'}, vignette:{value:0}, transparency:{value:100} }
+            };
+            objects.push(shapeObj);
+            selectedObject = shapeObj;
+            renderLayersList();
+            updatePropertiesPanel();
+            updateEffectsPanel();
+            switchTab('properties');
+            document.querySelectorAll('.panel-tab')[1].click();
+            draw();
+            saveHistory();
+        }
+
+        function autoSizeText(obj) {
+            if (obj.type !== 'text') return;
+            if (!ctx) return;
+            ctx.save();
+            ctx.font = `${obj.FontStyle||'normal'} ${obj.FontWeight||'normal'} ${obj.FontSize||32}px ${obj.FontFamily||'Arial'}`;
+            const lines = (obj.Text || '').split('\n');
+            let maxW = 0;
+            lines.forEach(line => {
+                const m = ctx.measureText(line);
+                if (m.width > maxW) maxW = m.width;
+            });
+            ctx.restore();
+            // Only auto-expand width/height if box hasn't been manually resized
+            if (!obj._manualResize) {
+                obj.Width = Math.max(maxW + 24, 80);
+                obj.Height = Math.max(lines.length * (obj.FontSize || 32) * (obj.LineHeight || 1.4) + 10, 40);
+            }
+        }
+
+        function autoFitFontSize(obj) {
+            // Shrink or grow font size to fit text within the bounding box
+            if (obj.type !== 'text' || !ctx) return;
+            const lines = (obj.Text || '').split('\n');
+            if (!lines.length || !lines[0]) return;
+            const maxW = obj.Width - 16;
+            const maxH = obj.Height - 8;
+            let lo = 6, hi = 400, best = obj.FontSize || 32;
+            while (lo <= hi) {
+                const mid = Math.floor((lo + hi) / 2);
+                ctx.save();
+                ctx.font = `${obj.FontStyle||'normal'} ${obj.FontWeight||'normal'} ${mid}px ${obj.FontFamily||'Arial'}`;
+                let fits = true;
+                const lineH = mid * (obj.LineHeight || 1.4);
+                if (lines.length * lineH > maxH) fits = false;
+                if (fits) {
+                    for (const line of lines) {
+                        if (ctx.measureText(line).width > maxW) { fits = false; break; }
+                    }
+                }
+                ctx.restore();
+                if (fits) { best = mid; lo = mid + 1; }
+                else { hi = mid - 1; }
+            }
+            obj.FontSize = best;
+        }
+
+        function handleDblClick(e) {
+            const pos = getCanvasPos(e);
+            const hit = getHitObject(pos.x, pos.y);
+            if (hit && hit.type === 'text') {
+                startTextEdit(hit);
+            }
+        }
+
+        function startTextEdit(obj) {
+            isEditingText = true;
+            selectedObject = obj;
+            const overlay = document.getElementById('text-edit-overlay');
+            const container = document.getElementById('canvas-container');
+            const rect = canvas.getBoundingClientRect();
+            const contRect = container.getBoundingClientRect();
+
+            const x = rect.left - contRect.left + obj.X * zoom;
+            const y = rect.top - contRect.top + obj.Y * zoom;
+            const w = obj.Width * zoom;
+            const h = obj.Height * zoom;
+
+            overlay.style.left = x + 'px';
+            overlay.style.top = y + 'px';
+            overlay.style.width = w + 'px';
+            overlay.style.height = h + 'px';
+            overlay.style.display = 'block';
+            overlay.innerHTML = `<textarea style="
+                width: 100%; height: 100%;
+                font-family: ${obj.FontFamily};
+                font-size: ${(obj.FontSize || 32) * zoom}px;
+                font-weight: ${obj.FontWeight};
+                font-style: ${obj.FontStyle || 'normal'};
+                color: ${obj.Color};
+                background: rgba(0,0,0,0.15);
+                text-align: ${obj.TextAlign || 'left'};
+                line-height: ${obj.LineHeight || 1.4};
+                letter-spacing: ${(obj.LetterSpacing || 0) * zoom}px;
+                padding: 4px;
+                border: none;
+                outline: 2px solid #cba6f7;
+                border-radius: 4px;
+                resize: none;
+                overflow: hidden;
+                box-sizing: border-box;
+            ">${obj.Text || ''}</textarea>`;
+
+            const ta = overlay.querySelector('textarea');
+            ta.focus();
+            ta.select();
+
+            // Live preview as you type
+            ta.addEventListener('input', () => {
+                obj.Text = ta.value;
+                draw();
+            });
+
+            const finishEdit = () => {
+                obj.Text = ta.value;
+                obj._manualResize = true;
+                autoFitFontSize(obj);
+                generateTextHtml(obj);
+                overlay.style.display = 'none';
+                isEditingText = false;
+                renderLayersList();
+                updatePropertiesPanel();
+                draw();
+                saveHistory();
+            };
+
+            ta.addEventListener('blur', finishEdit);
+
+            ta.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { ta.blur(); }
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    ta.blur();
+                }
+            });
+        }
+
+        // ═══════════════════════════════════════════
+        // LAYER MANAGEMENT
+        // ═══════════════════════════════════════════
+        function duplicateLayer() {
+            if (!selectedObject) return;
+            const copy = JSON.parse(JSON.stringify(selectedObject));
+            copy.Id = (copy.type || 'layer') + '-' + Date.now();
+            copy.Name = (copy.Name || 'Layer') + ' copy';
+            copy.X += 20;
+            copy.Y += 20;
+            copy.PdfSortOrder = objects.length + 1;
+            objects.push(copy);
+
+            if (copy.type === 'image' && copy.DefaultImageUrl) {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => { images[copy.Id] = img; draw(); };
+                img.src = copy.DefaultImageUrl;
+            }
+
+            selectedObject = copy;
+            renderLayersList();
+            updatePropertiesPanel();
+            draw();
+            saveHistory();
+        }
+
+        function deleteLayer() {
+            if (!selectedObject) return;
+            const idx = objects.indexOf(selectedObject);
+            if (idx >= 0) {
+                objects.splice(idx, 1);
+                objects.forEach((o,i) => o.PdfSortOrder = i + 1);
+                selectedObject = null;
+                renderLayersList();
+                updatePropertiesPanel();
+                updateEffectsPanel();
+                draw();
+                saveHistory();
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // DRAW
+        // ═══════════════════════════════════════════
+
+        // Detect ctx.filter support
+        const _supportsCtxFilter = (() => {
+            try {
+                const tc = document.createElement('canvas').getContext('2d');
+                tc.filter = 'brightness(0.5)';
+                return tc.filter === 'brightness(0.5)';
+            } catch(e) { return false; }
+        })();
+
+        function buildFilterString(obj) {
+            if (!obj.effects) return 'none';
+            const e = obj.effects;
+            const b = (e.brightness?.value ?? 50) / 50;
+            const c = (e.contrast?.value ?? 50) / 50;
+            const s = (e.saturation?.value ?? 50) / 50;
+            const h = ((e.hue?.value ?? 50) - 50) * 3.6;
+            const g = (e.grayscale?.value ?? 0) / 100;
+            const bl = e.blur?.value ?? 0;
+
+            let parts = [];
+            if (b !== 1) parts.push(`brightness(${b})`);
+            if (c !== 1) parts.push(`contrast(${c})`);
+            if (s !== 1) parts.push(`saturate(${s})`);
+            if (h !== 0) parts.push(`hue-rotate(${h}deg)`);
+            if (g > 0) parts.push(`grayscale(${g})`);
+            if (bl > 0) parts.push(`blur(${bl}px)`);
+            return parts.length ? parts.join(' ') : 'none';
+        }
+
+        function getEffectsKey(obj) {
+            const e = obj.effects || {};
+            return [
+                e.brightness?.value ?? 50, e.contrast?.value ?? 50, e.saturation?.value ?? 50,
+                e.hue?.value ?? 50, e.grayscale?.value ?? 0, e.blur?.value ?? 0,
+                Math.round(obj.Width), Math.round(obj.Height)
+            ].join(',');
+        }
+
+        function processImageEffects(img, obj) {
+            const e = obj.effects || {};
+            const brightness = (e.brightness?.value ?? 50) / 50;
+            const contrast = (e.contrast?.value ?? 50) / 50;
+            const saturation = (e.saturation?.value ?? 50) / 50;
+            const hueDeg = ((e.hue?.value ?? 50) - 50) * 3.6;
+            const grayscale = (e.grayscale?.value ?? 0) / 100;
+            const blur = e.blur?.value ?? 0;
+
+            const isDefault = brightness === 1 && contrast === 1 && saturation === 1 && hueDeg === 0 && grayscale === 0 && blur === 0;
+            if (isDefault) return null;
+
+            // Check cache
+            const key = getEffectsKey(obj);
+            if (obj._effectsCache && obj._effectsCache.key === key) return obj._effectsCache.canvas;
+
+            const w = Math.max(1, Math.round(obj.Width));
+            const h = Math.max(1, Math.round(obj.Height));
+            const off = document.createElement('canvas');
+            off.width = w;
+            off.height = h;
+            const offCtx = off.getContext('2d');
+
+            // If ctx.filter is supported, use it (fast path)
+            if (_supportsCtxFilter) {
+                offCtx.filter = buildFilterString(obj);
+                offCtx.drawImage(img, 0, 0, w, h);
+                obj._effectsCache = { key, canvas: off };
+                return off;
+            }
+
+            // Manual pixel manipulation fallback
+            offCtx.drawImage(img, 0, 0, w, h);
+            const imageData = offCtx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+            const hueRad = hueDeg * Math.PI / 180;
+            const cosH = Math.cos(hueRad), sinH = Math.sin(hueRad);
+
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i], g = data[i+1], b = data[i+2];
+
+                // Brightness
+                if (brightness !== 1) { r *= brightness; g *= brightness; b *= brightness; }
+
+                // Contrast
+                if (contrast !== 1) {
+                    r = (r / 255 - 0.5) * contrast * 255 + 127.5;
+                    g = (g / 255 - 0.5) * contrast * 255 + 127.5;
+                    b = (b / 255 - 0.5) * contrast * 255 + 127.5;
+                }
+
+                // Saturation
+                if (saturation !== 1) {
+                    const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                    r = gray + (r - gray) * saturation;
+                    g = gray + (g - gray) * saturation;
+                    b = gray + (b - gray) * saturation;
+                }
+
+                // Hue rotation
+                if (hueDeg !== 0) {
+                    const rr = r, gg = g, bb = b;
+                    r = rr*(0.213+cosH*0.787-sinH*0.213) + gg*(0.715-cosH*0.715-sinH*0.715) + bb*(0.072-cosH*0.072+sinH*0.928);
+                    g = rr*(0.213-cosH*0.213+sinH*0.143) + gg*(0.715+cosH*0.285+sinH*0.140) + bb*(0.072-cosH*0.072-sinH*0.283);
+                    b = rr*(0.213-cosH*0.213-sinH*0.787) + gg*(0.715-cosH*0.715+sinH*0.715) + bb*(0.072+cosH*0.928+sinH*0.072);
+                }
+
+                // Grayscale
+                if (grayscale > 0) {
+                    const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                    r = r * (1 - grayscale) + gray * grayscale;
+                    g = g * (1 - grayscale) + gray * grayscale;
+                    b = b * (1 - grayscale) + gray * grayscale;
+                }
+
+                data[i]   = Math.max(0, Math.min(255, r | 0));
+                data[i+1] = Math.max(0, Math.min(255, g | 0));
+                data[i+2] = Math.max(0, Math.min(255, b | 0));
+            }
+
+            offCtx.putImageData(imageData, 0, 0);
+            obj._effectsCache = { key, canvas: off };
+            return off;
+        }
+
+        function applyTintAndVignette(obj) {
+            const e = obj.effects || {};
+            const tintVal = e.tint?.value ?? 0;
+            const vigVal = e.vignette?.value ?? 0;
+            const transVal = e.transparency?.value ?? 100;
+
+            // Transparency (from effects — overrides opacity if different)
+            if (transVal < 100) {
+                ctx.globalAlpha *= transVal / 100;
+            }
+
+            // Tint overlay
+            if (tintVal > 0) {
+                const savedAlpha = ctx.globalAlpha;
+                const savedComp = ctx.globalCompositeOperation;
+                ctx.globalCompositeOperation = 'source-atop';
+                ctx.globalAlpha = tintVal / 100;
+                ctx.fillStyle = e.tint?.color || '#000000';
+                ctx.fillRect(-obj.Width/2, -obj.Height/2, obj.Width, obj.Height);
+                ctx.globalCompositeOperation = savedComp;
+                ctx.globalAlpha = savedAlpha;
+            }
+
+            // Vignette
+            if (vigVal > 0) {
+                const savedAlpha2 = ctx.globalAlpha;
+                ctx.globalAlpha = 1;
+                const grad = ctx.createRadialGradient(0, 0, Math.min(obj.Width, obj.Height) * 0.3, 0, 0, Math.max(obj.Width, obj.Height) * 0.7);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, `rgba(0,0,0,${vigVal/100})`);
+                ctx.fillStyle = grad;
+                ctx.fillRect(-obj.Width/2, -obj.Height/2, obj.Width, obj.Height);
+                ctx.globalAlpha = savedAlpha2;
+            }
         }
 
         function draw() {
-            ctx.clearRect(0, 0, width, height);
+            canvas.width = sceneWidth;
+            canvas.height = sceneHeight;
+            canvas.style.width = (sceneWidth * zoom) + 'px';
+            canvas.style.height = (sceneHeight * zoom) + 'px';
+
+            ctx.clearRect(0, 0, sceneWidth, sceneHeight);
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, sceneWidth, sceneHeight);
 
             if (showGrid) {
-                ctx.strokeStyle = '#333';
-                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 0.5;
                 ctx.beginPath();
-                for (let x = 0; x <= width; x += 50) {
-                    ctx.moveTo(x, 0);
-                    ctx.lineTo(x, height);
-                }
-                for (let y = 0; y <= height; y += 50) {
-                    ctx.moveTo(0, y);
-                    ctx.lineTo(width, y);
-                }
+                for (let x = 0; x <= sceneWidth; x += 50) { ctx.moveTo(x, 0); ctx.lineTo(x, sceneHeight); }
+                for (let y = 0; y <= sceneHeight; y += 50) { ctx.moveTo(0, y); ctx.lineTo(sceneWidth, y); }
                 ctx.stroke();
             }
 
-            // Sort by PdfSortOrder
-            const sorted = [...objects].sort((a, b) => a.PdfSortOrder - b.PdfSortOrder);
+            const sorted = [...objects].sort((a, b) => (a.PdfSortOrder||0) - (b.PdfSortOrder||0));
 
             sorted.forEach(obj => {
                 if (!obj.IsVisible) return;
 
-                const img = images[obj.Id];
-                if (img) {
-                    ctx.save();
+                ctx.save();
+                ctx.globalAlpha = (obj.opacity ?? 100) / 100;
 
-                    const cx = obj.X + obj.Width / 2;
-                    const cy = obj.Y + obj.Height / 2;
-                    ctx.translate(cx, cy);
-                    ctx.rotate(obj.RotateDegree || 0);
-                    ctx.scale(obj.scaleX || 1, obj.scaleY || 1);
+                const cx = obj.X + obj.Width / 2;
+                const cy = obj.Y + obj.Height / 2;
+                ctx.translate(cx, cy);
+                ctx.rotate(obj.RotateDegree || 0);
+                const sx = (obj.scaleX || 1) * (obj.IsHFlipped ? -1 : 1);
+                const sy = (obj.scaleY || 1) * (obj.IsVFlipped ? -1 : 1);
+                ctx.scale(sx, sy);
 
-                    if (obj === selectedObject) {
-                        ctx.shadowColor = 'rgba(255, 200, 0, 0.8)';
-                        ctx.shadowBlur = 15;
+                // Apply effects filter (for text/shape only — images use pixel processing)
+                if (obj.type === 'text' || obj.type === 'shape') {
+                    const filterStr = buildFilterString(obj);
+                    if (filterStr !== 'none' && _supportsCtxFilter) ctx.filter = filterStr;
+                }
+
+                if (obj.type === 'text') {
+                    drawTextObject(obj);
+                } else if (obj.type === 'shape') {
+                    drawShapeObject(obj);
+                } else {
+                    const img = images[obj.Id];
+                    if (img) {
+                        const processed = processImageEffects(img, obj);
+                        if (processed) {
+                            ctx.drawImage(processed, -obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+                        } else {
+                            ctx.drawImage(img, -obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+                        }
                     }
+                }
 
-                    ctx.drawImage(img, -obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+                // Reset filter before tint/vignette so overlays aren't filtered
+                ctx.filter = 'none';
 
-                    if (obj === selectedObject) {
-                        ctx.shadowBlur = 0;
-                        ctx.strokeStyle = '#ffc800';
-                        ctx.lineWidth = 2;
-                        ctx.strokeRect(-obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
-                        drawHandles(obj);
+                // Apply tint & vignette after main draw
+                applyTintAndVignette(obj);
+
+                // Selection outline
+                if (obj === selectedObject) {
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = '#cba6f7';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([]);
+                    ctx.strokeRect(-obj.Width / 2, -obj.Height / 2, obj.Width, obj.Height);
+                    drawHandles(obj);
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function drawShapeObject(obj) {
+            const x = -obj.Width / 2;
+            const y = -obj.Height / 2;
+            const color = obj.DefaultColor || '#ffffff';
+
+            ctx.fillStyle = color;
+            if (obj.shapeType === 'rectangle' || !obj.shapeType) {
+                ctx.fillRect(x, y, obj.Width, obj.Height);
+                if (obj.StrokeWidth > 0) {
+                    ctx.strokeStyle = obj.StrokeColor || '#000000';
+                    ctx.lineWidth = obj.StrokeWidth;
+                    ctx.strokeRect(x, y, obj.Width, obj.Height);
+                }
+            } else if (obj.shapeType === 'circle' || obj.shapeType === 'ellipse') {
+                ctx.beginPath();
+                ctx.ellipse(0, 0, obj.Width/2, obj.Height/2, 0, 0, Math.PI*2);
+                ctx.fill();
+                if (obj.StrokeWidth > 0) {
+                    ctx.strokeStyle = obj.StrokeColor || '#000000';
+                    ctx.lineWidth = obj.StrokeWidth;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawTextObject(obj) {
+            // If curved text, use special rendering
+            if (obj.isCurved) {
+                drawCurvedText(obj);
+                return;
+            }
+
+            const x = -obj.Width / 2;
+            const y = -obj.Height / 2;
+
+            // Background
+            if (obj.BackgroundEnabled && obj.BackgroundColor) {
+                ctx.fillStyle = obj.BackgroundColor;
+                ctx.fillRect(x, y, obj.Width, obj.Height);
+            }
+
+            // Text shadow
+            if (obj.textShadow && obj.textShadow.textEffect !== 'none') {
+                ctx.shadowOffsetX = obj.textShadow.shadowOffsetX || 0;
+                ctx.shadowOffsetY = obj.textShadow.shadowOffsetY || 0;
+                ctx.shadowBlur = obj.textShadow.shadowBlur || 0;
+                ctx.shadowColor = obj.textShadow.shadowColor || 'rgba(0,0,0,0.5)';
+            }
+
+            // Text outline
+            const hasOutline = obj.outLine && obj.outLine.textEffect !== 'none' && obj.outLine.strokeWidth > 0;
+
+            // Subscript/superscript adjustment
+            let fontSize = obj.FontSize || 32;
+            let scriptYOffset = 0;
+            if (obj.isSubScript) {
+                fontSize = fontSize * 0.65;
+                scriptYOffset = (obj.FontSize || 32) * 0.3;
+            } else if (obj.isSupperScript) {
+                fontSize = fontSize * 0.65;
+                scriptYOffset = -(obj.FontSize || 32) * 0.25;
+            }
+
+            // Text
+            ctx.fillStyle = obj.Color || '#ffffff';
+            ctx.font = `${obj.FontStyle||'normal'} ${obj.FontWeight||'normal'} ${fontSize}px ${obj.FontFamily||'Arial'}`;
+            ctx.textAlign = obj.TextAlign === 'justify' ? 'left' : (obj.TextAlign || 'left');
+            ctx.textBaseline = 'top';
+
+            let lines = (obj.Text || '').split('\n');
+
+            // Add bullet/number prefixes
+            if (obj.isBulletList) {
+                lines = lines.map(line => '  \u2022 ' + line);
+            } else if (obj.isNumberList) {
+                lines = lines.map((line, i) => '  ' + (i + 1) + '. ' + line);
+            }
+
+            const lineH = fontSize * (obj.LineHeight || 1.4);
+            const totalTextH = lines.length * lineH;
+            // Vertical align
+            let startY = y + (obj.Height - totalTextH) / 2 + scriptYOffset; // Middle (default)
+            if (obj.verticalAlign === 'Top') startY = y + 4 + scriptYOffset;
+            else if (obj.verticalAlign === 'Bottom') startY = y + obj.Height - totalTextH - 4 + scriptYOffset;
+
+            let alignX = x + 4;
+            if (obj.TextAlign === 'center') alignX = x + obj.Width / 2;
+            else if (obj.TextAlign === 'right') alignX = x + obj.Width - 4;
+
+            lines.forEach((line, i) => {
+                const drawY = startY + i * lineH;
+
+                // Outline stroke first (drawn behind fill)
+                if (hasOutline) {
+                    ctx.strokeStyle = obj.outLine.strokeColor || '#000000';
+                    ctx.lineWidth = obj.outLine.strokeWidth;
+                    ctx.lineJoin = 'round';
+                    if (obj.LetterSpacing && obj.LetterSpacing !== 0) {
+                        drawSpacedText(line, alignX, drawY, obj.LetterSpacing, obj.TextAlign, obj, true);
+                    } else {
+                        ctx.strokeText(line, alignX, drawY);
                     }
+                }
 
-                    ctx.restore();
+                // Fill text
+                if (obj.LetterSpacing && obj.LetterSpacing !== 0) {
+                    drawSpacedText(line, alignX, drawY, obj.LetterSpacing, obj.TextAlign, obj, false);
+                } else {
+                    ctx.fillText(line, alignX, drawY);
+                }
+
+                // Decorations
+                if (obj.TextDecoration === 'underline' || obj.TextDecoration === 'line-through') {
+                    const m = ctx.measureText(line);
+                    let lx = alignX;
+                    if (obj.TextAlign === 'center') lx -= m.width / 2;
+                    else if (obj.TextAlign === 'right') lx -= m.width;
+                    const ly = obj.TextDecoration === 'underline'
+                        ? drawY + fontSize
+                        : drawY + fontSize * 0.4;
+                    ctx.beginPath();
+                    ctx.strokeStyle = obj.Color || '#ffffff';
+                    ctx.lineWidth = Math.max(1, fontSize / 20);
+                    ctx.moveTo(lx, ly);
+                    ctx.lineTo(lx + m.width, ly);
+                    ctx.stroke();
                 }
             });
+
+            // Reset shadow
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+        }
+
+        function drawSpacedText(text, x, y, spacing, align, obj, isStroke) {
+            const chars = text.split('');
+            let totalW = 0;
+            const widths = chars.map(c => { const w = ctx.measureText(c).width; totalW += w + spacing; return w; });
+            totalW -= spacing;
+
+            let cx = x;
+            if (align === 'center') cx -= totalW / 2;
+            else if (align === 'right') cx -= totalW;
+
+            const savedAlign = ctx.textAlign;
+            ctx.textAlign = 'left';
+            chars.forEach((c, i) => {
+                if (isStroke) ctx.strokeText(c, cx, y);
+                else ctx.fillText(c, cx, y);
+                cx += widths[i] + spacing;
+            });
+            ctx.textAlign = savedAlign;
         }
 
         function drawHandles(obj) {
+            const w = obj.Width, h = obj.Height;
+            const hs = HANDLE_SIZE;
+
+            // Corner handles
             ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 1;
-
-            const w = obj.Width;
-            const h = obj.Height;
-
-            const rects = [
-                { x: -w / 2 - HANDLE_SIZE / 2, y: -h / 2 - HANDLE_SIZE / 2 },
-                { x: w / 2 - HANDLE_SIZE / 2, y: -h / 2 - HANDLE_SIZE / 2 },
-                { x: -w / 2 - HANDLE_SIZE / 2, y: h / 2 - HANDLE_SIZE / 2 },
-                { x: w / 2 - HANDLE_SIZE / 2, y: h / 2 - HANDLE_SIZE / 2 }
+            ctx.strokeStyle = '#cba6f7';
+            ctx.lineWidth = 1.5;
+            const corners = [
+                [-w/2, -h/2], [w/2, -h/2], [-w/2, h/2], [w/2, h/2]
             ];
-
-            rects.forEach(r => {
-                ctx.fillRect(r.x, r.y, HANDLE_SIZE, HANDLE_SIZE);
-                ctx.strokeRect(r.x, r.y, HANDLE_SIZE, HANDLE_SIZE);
+            corners.forEach(([cx, cy]) => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, hs/2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
             });
 
+            // Rotate handle
             ctx.beginPath();
-            ctx.moveTo(0, -h / 2);
-            ctx.lineTo(0, -h / 2 - ROTATE_HANDLE_OFFSET);
+            ctx.moveTo(0, -h/2);
+            ctx.lineTo(0, -h/2 - ROTATE_HANDLE_OFFSET);
+            ctx.strokeStyle = '#cba6f7';
+            ctx.lineWidth = 1;
             ctx.stroke();
-
             ctx.beginPath();
-            ctx.arc(0, -h / 2 - ROTATE_HANDLE_OFFSET, HANDLE_SIZE / 2 + 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
+            ctx.arc(0, -h/2 - ROTATE_HANDLE_OFFSET, hs/2 + 1, 0, Math.PI * 2);
+            ctx.fillStyle = '#cba6f7';
             ctx.fill();
-            ctx.stroke();
         }
 
+        // ═══════════════════════════════════════════
+        // HIT TESTING
+        // ═══════════════════════════════════════════
         function toLocal(x, y, obj) {
             const cx = obj.X + obj.Width / 2;
             const cy = obj.Y + obj.Height / 2;
-            const dx = x - cx;
-            const dy = y - cy;
+            const dx = x - cx, dy = y - cy;
             const rot = obj.RotateDegree || 0;
-            const sin = Math.sin(-rot);
-            const cos = Math.cos(-rot);
+            const sin = Math.sin(-rot), cos = Math.cos(-rot);
             return {
                 x: (dx * cos - dy * sin) / (obj.scaleX || 1),
                 y: (dx * sin + dy * cos) / (obj.scaleY || 1)
@@ -592,19 +2018,15 @@
 
         function hitTestHandles(x, y, obj) {
             const local = toLocal(x, y, obj);
-            const w = obj.Width;
-            const h = obj.Height;
-            const hs = HANDLE_SIZE / 2;
+            const w = obj.Width, h = obj.Height, hs = HANDLE_SIZE;
 
-            if (Math.abs(local.x - (-w / 2)) <= hs && Math.abs(local.y - (-h / 2)) <= hs) return 'tl';
-            if (Math.abs(local.x - (w / 2)) <= hs && Math.abs(local.y - (-h / 2)) <= hs) return 'tr';
-            if (Math.abs(local.x - (-w / 2)) <= hs && Math.abs(local.y - (h / 2)) <= hs) return 'bl';
-            if (Math.abs(local.x - (w / 2)) <= hs && Math.abs(local.y - (h / 2)) <= hs) return 'br';
+            if (Math.abs(local.x - (-w/2)) <= hs && Math.abs(local.y - (-h/2)) <= hs) return 'tl';
+            if (Math.abs(local.x - (w/2)) <= hs && Math.abs(local.y - (-h/2)) <= hs) return 'tr';
+            if (Math.abs(local.x - (-w/2)) <= hs && Math.abs(local.y - (h/2)) <= hs) return 'bl';
+            if (Math.abs(local.x - (w/2)) <= hs && Math.abs(local.y - (h/2)) <= hs) return 'br';
 
-            const rotY = -h / 2 - ROTATE_HANDLE_OFFSET;
-            const dist = Math.sqrt(local.x * local.x + (local.y - rotY) * (local.y - rotY));
-            if (dist <= hs + 5) return 'rot';
-
+            const rotY = -h/2 - ROTATE_HANDLE_OFFSET;
+            if (Math.sqrt(local.x * local.x + (local.y - rotY) ** 2) <= hs + 3) return 'rot';
             return null;
         }
 
@@ -615,22 +2037,35 @@
         }
 
         function getHitObject(x, y) {
-            const sorted = [...objects].sort((a, b) => b.PdfSortOrder - a.PdfSortOrder);
+            const sorted = [...objects].sort((a, b) => (b.PdfSortOrder||0) - (a.PdfSortOrder||0));
             for (const obj of sorted) {
                 if (hitTestObject(x, y, obj)) return obj;
             }
             return null;
         }
 
-        function getMousePos(evt) {
+        function getCanvasPos(evt) {
             const rect = canvas.getBoundingClientRect();
-            return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+            return {
+                x: (evt.clientX - rect.left) / zoom,
+                y: (evt.clientY - rect.top) / zoom
+            };
         }
 
+        // ═══════════════════════════════════════════
+        // MOUSE EVENTS
+        // ═══════════════════════════════════════════
         function handleMouseDown(e) {
-            const pos = getMousePos(e);
+            if (isEditingText) return;
+            const pos = getCanvasPos(e);
 
-            if (selectedObject) {
+            // Eyedropper: pick color on click
+            if (isEyedropper) {
+                pickColorAt(e);
+                return;
+            }
+
+            if (selectedObject && !selectedObject.locked) {
                 const handle = hitTestHandles(pos.x, pos.y, selectedObject);
                 if (handle === 'rot') {
                     isRotating = true;
@@ -642,35 +2077,35 @@
                 } else if (handle) {
                     isResizing = true;
                     resizeHandle = handle;
-                    dragOffset = {
-                        x: pos.x, y: pos.y,
-                        ox: selectedObject.X, oy: selectedObject.Y,
-                        ow: selectedObject.Width, oh: selectedObject.Height
-                    };
+                    dragOffset = { x: pos.x, y: pos.y, ow: selectedObject.Width, oh: selectedObject.Height };
                     return;
                 }
             }
 
             const obj = getHitObject(pos.x, pos.y);
-
             if (obj) {
                 selectedObject = obj;
-                isDragging = true;
-                dragOffset.x = pos.x - obj.X;
-                dragOffset.y = pos.y - obj.Y;
-                updateLayerSelection();
+                if (!obj.locked) {
+                    isDragging = true;
+                    dragOffset.x = pos.x - obj.X;
+                    dragOffset.y = pos.y - obj.Y;
+                }
+                renderLayersList();
                 updatePropertiesPanel();
+                updateEffectsPanel();
                 draw();
             } else {
                 selectedObject = null;
-                updateLayerSelection();
+                renderLayersList();
                 updatePropertiesPanel();
+                updateEffectsPanel();
                 draw();
             }
         }
 
         function handleMouseMove(e) {
-            const pos = getMousePos(e);
+            if (isEditingText) return;
+            const pos = getCanvasPos(e);
 
             if (isRotating && selectedObject) {
                 const cx = selectedObject.X + selectedObject.Width / 2;
@@ -685,7 +2120,6 @@
             if (isResizing && selectedObject) {
                 const dx = pos.x - dragOffset.x;
                 const dy = pos.y - dragOffset.y;
-
                 dragOffset.x = pos.x;
                 dragOffset.y = pos.y;
 
@@ -693,10 +2127,13 @@
                 if (resizeHandle.includes('l')) { selectedObject.X += dx; selectedObject.Width -= dx; }
                 if (resizeHandle.includes('b')) selectedObject.Height += dy;
                 if (resizeHandle.includes('t')) { selectedObject.Y += dy; selectedObject.Height -= dy; }
-
-                if (selectedObject.Width < 10) selectedObject.Width = 10;
-                if (selectedObject.Height < 10) selectedObject.Height = 10;
-
+                if (selectedObject.Width < 20) selectedObject.Width = 20;
+                if (selectedObject.Height < 20) selectedObject.Height = 20;
+                // Auto-fit font size when resizing text box
+                if (selectedObject.type === 'text') {
+                    selectedObject._manualResize = true;
+                    autoFitFontSize(selectedObject);
+                }
                 renderLayersList();
                 updatePropertiesPanel();
                 draw();
@@ -712,18 +2149,24 @@
                 return;
             }
 
-            if (selectedObject) {
-                const handle = hitTestHandles(pos.x, pos.y, selectedObject);
-                if (handle) {
-                    canvas.style.cursor = handle === 'rot' ? 'grab' : 'nwse-resize';
-                    return;
-                }
+            // Eyedropper hover preview
+            if (isEyedropper) {
+                showEyedropperPreview(e);
+                canvas.style.cursor = 'crosshair';
+                return;
             }
-            const obj = getHitObject(pos.x, pos.y);
-            canvas.style.cursor = obj ? 'move' : 'default';
+
+            // Cursor
+            if (selectedObject && !selectedObject.locked) {
+                const handle = hitTestHandles(pos.x, pos.y, selectedObject);
+                if (handle === 'rot') { canvas.style.cursor = 'grab'; return; }
+                if (handle) { canvas.style.cursor = 'nwse-resize'; return; }
+            }
+            canvas.style.cursor = getHitObject(pos.x, pos.y) ? 'move' : 'default';
         }
 
         function handleMouseUp() {
+            if (isDragging || isResizing || isRotating) saveHistory();
             isDragging = false;
             isResizing = false;
             isRotating = false;
@@ -732,26 +2175,372 @@
 
         function handleWheel(e) {
             e.preventDefault();
-            if (selectedObject && e.ctrlKey) {
-                const delta = e.deltaY > 0 ? 0.95 : 1.05;
-                selectedObject.scaleX = (selectedObject.scaleX || 1) * delta;
-                selectedObject.scaleY = (selectedObject.scaleY || 1) * delta;
-                updatePropertiesPanel();
-                draw();
+            if (e.ctrlKey || e.metaKey) {
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                zoom = Math.max(0.1, Math.min(5, zoom * delta));
+                applyZoom();
             }
         }
 
-        function resetScene() {
-            objects.forEach(obj => {
-                obj.X = 0;
-                obj.Y = 0;
-                obj.RotateDegree = 0;
-                obj.scaleX = 1;
-                obj.scaleY = 1;
+        function handleKeyDown(e) {
+            if (isEditingText) return;
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Z') { e.preventDefault(); redo(); }
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedObject && !document.activeElement.matches('input,textarea,select')) {
+                    e.preventDefault();
+                    deleteLayer();
+                }
+            }
+            if (e.key === 't' || e.key === 'T') {
+                if (!document.activeElement.matches('input,textarea,select')) { addTextLayer(); }
+            }
+            if (e.key === 's' && !e.ctrlKey && !e.metaKey) {
+                if (!document.activeElement.matches('input,textarea,select')) { addShapeLayer(); }
+            }
+            if (e.key === 'v' || e.key === 'V') {
+                if (!document.activeElement.matches('input,textarea,select')) { setTool('select'); }
+            }
+            if (e.key === 'i' || e.key === 'I') {
+                if (!document.activeElement.matches('input,textarea,select')) { setTool('eyedropper'); }
+            }
+            if (e.key === 'Escape' && isEyedropper) {
+                setTool('select');
+            }
+            // Arrow key nudge
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && selectedObject && !selectedObject.locked) {
+                if (!document.activeElement.matches('input,textarea,select')) {
+                    e.preventDefault();
+                    const step = e.shiftKey ? 10 : 1;
+                    if (e.key === 'ArrowUp') selectedObject.Y -= step;
+                    if (e.key === 'ArrowDown') selectedObject.Y += step;
+                    if (e.key === 'ArrowLeft') selectedObject.X -= step;
+                    if (e.key === 'ArrowRight') selectedObject.X += step;
+                    updatePropertiesPanel();
+                    draw();
+                    saveHistory();
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // HTML TEXT GENERATION (Client Compatibility)
+        // ═══════════════════════════════════════════
+        function generateTextHtml(obj) {
+            if (!obj || obj.type !== 'text') return;
+            const align = obj.TextAlign || 'left';
+            const fontFamily = obj.FontFamily || 'Arial';
+            const fontSize = obj.FontSize || 32;
+            const color = obj.Color || '#ffffff';
+            const fontWeight = obj.FontWeight === 'bold' ? ' font-weight: 700;' : '';
+            const fontStyle = obj.FontStyle === 'italic' ? ' font-style: italic;' : '';
+            const textDecoration = (obj.TextDecoration && obj.TextDecoration !== 'none') ? ` text-decoration: ${obj.TextDecoration};` : '';
+
+            const lines = (obj.Text || '').split('\n');
+            let html = '';
+            lines.forEach((line, i) => {
+                let lineText = line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                if (obj.isBulletList) lineText = '&bull; ' + lineText;
+                else if (obj.isNumberList) lineText = (i + 1) + '. ' + lineText;
+                if (obj.isSubScript) lineText = '<sub>' + lineText + '</sub>';
+                if (obj.isSupperScript) lineText = '<sup>' + lineText + '</sup>';
+                html += '<div style="text-align: ' + align + ';"><span style="font-family: ' + fontFamily + '; font-size: ' + fontSize + 'px; color: ' + color + ';' + fontWeight + fontStyle + textDecoration + '">' + lineText + '</span></div>';
             });
-            renderLayersList();
+
+            obj.Value = encodeURIComponent(html);
+            obj.modifiedHtml = obj.Value;
+            obj.IsHtml = true;
+
+            // Generate valuesForLeftPanel (client-compatible mirror)
+            obj.valuesForLeftPanel = {
+                fontFamily: fontFamily,
+                fontSize: fontSize,
+                color: color,
+                isBold: obj.FontWeight === 'bold',
+                isItalic: obj.FontStyle === 'italic',
+                isUnderline: obj.TextDecoration === 'underline',
+                isJustifyCenter: align === 'center',
+                isJustifyLeft: align === 'left',
+                isJustifyRight: align === 'right',
+                isJustify: align === 'justify',
+                lineSpacing: String(obj.LineHeight || 1.4),
+                verticalAlign: obj.verticalAlign || 'Middle',
+                isBulletList: obj.isBulletList || false,
+                isNumberList: obj.isNumberList || false,
+                isSubScript: obj.isSubScript || false,
+                isSupperScript: obj.isSupperScript || false
+            };
+
+            // CMYK color storage
+            const rgb = hexToRgb(color);
+            const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+            obj.ColorSystem = 'CMYK';
+            obj.DefaultColor = 'cmyk(' + cmyk.c + '% ' + cmyk.m + '% ' + cmyk.y + '% ' + cmyk.k + '%)';
+
+            // Curved HTML tracking
+            if (obj.isCurved) {
+                obj.curvedHtml = obj.Value;
+                if (!obj.unCurvedHtml) obj.unCurvedHtml = obj.Value;
+            } else {
+                obj.unCurvedHtml = obj.Value;
+                obj.curvedHtml = '';
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // TOGGLE HELPERS (Bullet/Number, Sub/Super)
+        // ═══════════════════════════════════════════
+        function toggleListType(type) {
+            if (!selectedObject || selectedObject.type !== 'text') return;
+            if (type === 'bullet') {
+                selectedObject.isBulletList = !selectedObject.isBulletList;
+                if (selectedObject.isBulletList) selectedObject.isNumberList = false;
+            } else {
+                selectedObject.isNumberList = !selectedObject.isNumberList;
+                if (selectedObject.isNumberList) selectedObject.isBulletList = false;
+            }
+            generateTextHtml(selectedObject);
+            renderLayersList(); updatePropertiesPanel(); draw(); saveHistory();
+        }
+
+        function toggleScript(type) {
+            if (!selectedObject || selectedObject.type !== 'text') return;
+            if (type === 'sub') {
+                selectedObject.isSubScript = !selectedObject.isSubScript;
+                if (selectedObject.isSubScript) selectedObject.isSupperScript = false;
+            } else {
+                selectedObject.isSupperScript = !selectedObject.isSupperScript;
+                if (selectedObject.isSupperScript) selectedObject.isSubScript = false;
+            }
+            generateTextHtml(selectedObject);
+            renderLayersList(); updatePropertiesPanel(); draw(); saveHistory();
+        }
+
+        // ═══════════════════════════════════════════
+        // CURVED TEXT RENDERING
+        // ═══════════════════════════════════════════
+        function drawCurvedText(obj) {
+            const x = -obj.Width / 2;
+            const y = -obj.Height / 2;
+
+            // Background
+            if (obj.BackgroundEnabled && obj.BackgroundColor) {
+                ctx.fillStyle = obj.BackgroundColor;
+                ctx.fillRect(x, y, obj.Width, obj.Height);
+            }
+
+            // Text shadow
+            if (obj.textShadow && obj.textShadow.textEffect !== 'none') {
+                ctx.shadowOffsetX = obj.textShadow.shadowOffsetX || 0;
+                ctx.shadowOffsetY = obj.textShadow.shadowOffsetY || 0;
+                ctx.shadowBlur = obj.textShadow.shadowBlur || 0;
+                ctx.shadowColor = obj.textShadow.shadowColor || 'rgba(0,0,0,0.5)';
+            }
+
+            const hasOutline = obj.outLine && obj.outLine.textEffect !== 'none' && obj.outLine.strokeWidth > 0;
+            const fontSize = obj.FontSize || 32;
+            const radius = obj.curveRadius || 200;
+            const text = obj.Text || '';
+
+            ctx.fillStyle = obj.Color || '#ffffff';
+            ctx.font = `${obj.FontStyle||'normal'} ${obj.FontWeight||'normal'} ${fontSize}px ${obj.FontFamily||'Arial'}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Calculate character positions along arc
+            const chars = text.split('');
+            const charWidths = chars.map(c => ctx.measureText(c).width);
+            const totalWidth = charWidths.reduce((s, w) => s + w, 0);
+            const totalAngle = totalWidth / radius;
+            let currentAngle = -Math.PI / 2 - totalAngle / 2;
+
+            // Center curve vertically in bounding box
+            const centerOffsetY = radius * 0.3;
+
+            chars.forEach((char, i) => {
+                const halfCharAngle = charWidths[i] / (2 * radius);
+                currentAngle += halfCharAngle;
+
+                const cx = radius * Math.cos(currentAngle);
+                const cy = radius * Math.sin(currentAngle) + centerOffsetY;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(currentAngle + Math.PI / 2);
+
+                if (hasOutline) {
+                    ctx.strokeStyle = obj.outLine.strokeColor || '#000000';
+                    ctx.lineWidth = obj.outLine.strokeWidth;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeText(char, 0, 0);
+                }
+
+                ctx.fillText(char, 0, 0);
+                ctx.restore();
+
+                currentAngle += halfCharAngle;
+            });
+
+            // Reset shadow
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+        }
+
+        // ═══════════════════════════════════════════
+        // COLOR CONVERSION (RGB ↔ CMYK)
+        // ═══════════════════════════════════════════
+        function hexToRgb(hex) {
+            if (!hex) return { r: 0, g: 0, b: 0 };
+            hex = hex.replace('#', '');
+            if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+            const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        function rgbToCmyk(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const k = 1 - Math.max(r, g, b);
+            if (k >= 1) return { c: 0, m: 0, y: 0, k: 100 };
+            const c = Math.round((1 - r - k) / (1 - k) * 100);
+            const m = Math.round((1 - g - k) / (1 - k) * 100);
+            const y = Math.round((1 - b - k) / (1 - k) * 100);
+            return { c, m, y, k: Math.round(k * 100) };
+        }
+
+        // ═══════════════════════════════════════════
+        // SVG RECOLORING
+        // ═══════════════════════════════════════════
+        async function loadSvgContent(obj) {
+            try {
+                const resp = await fetch(obj.DefaultImageUrl);
+                const svgText = await resp.text();
+                obj.SvgProperty.content = encodeURIComponent(svgText);
+                // Extract fill/stroke colors from SVG
+                const colorRegex = /(?:fill|stroke)\s*[:=]\s*["']?(#[0-9a-fA-F]{3,8}|rgb[a]?\([^)]+\))["']?/gi;
+                const colors = new Set();
+                let match;
+                while ((match = colorRegex.exec(svgText)) !== null) {
+                    const color = match[1] || match[0];
+                    const cleaned = color.replace(/['"]/g, '');
+                    if (cleaned && cleaned !== 'none' && cleaned !== 'inherit' && cleaned !== 'currentColor') {
+                        colors.add(cleaned);
+                    }
+                }
+                obj.SvgProperty.colors = [...colors].map(c => ({ original: c, replacement: c }));
+                updatePropertiesPanel();
+            } catch (e) {
+                console.warn('Could not load SVG content:', e);
+            }
+        }
+
+        function recolorSvg(colorIndex, newColor) {
+            if (!selectedObject || !selectedObject.SvgProperty) return;
+            const colorEntry = selectedObject.SvgProperty.colors[colorIndex];
+            if (!colorEntry) return;
+
+            let svgText = decodeURIComponent(selectedObject.SvgProperty.content);
+            // Replace the old color (current replacement) with the new color
+            const oldColor = colorEntry.replacement || colorEntry.original;
+            svgText = svgText.split(oldColor).join(newColor);
+            colorEntry.replacement = newColor;
+            selectedObject.SvgProperty.content = encodeURIComponent(svgText);
+
+            // Re-render SVG as a data URL for canvas
+            const blob = new Blob([svgText], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                images[selectedObject.Id] = img;
+                draw();
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+
             updatePropertiesPanel();
-            draw();
+            saveHistory();
+        }
+
+        // ═══════════════════════════════════════════
+        // UTILITIES
+        // ═══════════════════════════════════════════
+        // ═══════════════════════════════════════════
+        // EYEDROPPER / COLOR PICKER
+        // ═══════════════════════════════════════════
+        function showEyedropperPreview(e) {
+            const preview = document.getElementById('eyedropper-preview');
+            const rect = canvas.getBoundingClientRect();
+            const px = Math.round((e.clientX - rect.left) / zoom);
+            const py = Math.round((e.clientY - rect.top) / zoom);
+
+            if (px < 0 || py < 0 || px >= sceneWidth || py >= sceneHeight) {
+                preview.style.display = 'none';
+                return;
+            }
+
+            const pixel = ctx.getImageData(px, py, 1, 1).data;
+            const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(c => c.toString(16).padStart(2, '0')).join('');
+            lastPickedColor = hex;
+
+            preview.style.display = 'block';
+            preview.style.left = (e.clientX + 16) + 'px';
+            preview.style.top = (e.clientY - 60) + 'px';
+            preview.querySelector('.color-circle').style.background = hex;
+            preview.querySelector('.color-hex').textContent = hex.toUpperCase();
+        }
+
+        function pickColorAt(e) {
+            const rect = canvas.getBoundingClientRect();
+            const px = Math.round((e.clientX - rect.left) / zoom);
+            const py = Math.round((e.clientY - rect.top) / zoom);
+
+            if (px < 0 || py < 0 || px >= sceneWidth || py >= sceneHeight) return;
+
+            const pixel = ctx.getImageData(px, py, 1, 1).data;
+            const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(c => c.toString(16).padStart(2, '0')).join('');
+            lastPickedColor = hex;
+
+            // Apply to selected object
+            if (selectedObject) {
+                if (selectedObject.type === 'text') {
+                    selectedObject.Color = hex;
+                    generateTextHtml(selectedObject);
+                } else if (selectedObject.type === 'shape') {
+                    selectedObject.DefaultColor = hex;
+                } 
+                updatePropertiesPanel();
+                draw();
+                saveHistory();
+            }
+
+            // Switch back to select tool
+            setTool('select');
+            document.getElementById('eyedropper-preview').style.display = 'none';
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            isEyedropper = (tool === 'eyedropper');
+
+            // Hide eyedropper preview when switching away
+            if (!isEyedropper) {
+                document.getElementById('eyedropper-preview').style.display = 'none';
+                canvas.style.cursor = 'default';
+            }
+
+            // Update toolbar buttons
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            const titles = { 'select': 'Select', 'eyedropper': 'Color Picker' };
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                if (btn.title && btn.title.includes(titles[tool] || '')) btn.classList.add('active');
+            });
         }
 
         function toggleGrid() {
@@ -759,17 +2548,144 @@
             draw();
         }
 
-        function exportScene() {
-            // Update scene with current state
-            scene.pages[0].objectList = objects;
+        function resetScene() {
+            if (historyStack.length > 0) {
+                historyIndex = 0;
+                restoreHistory();
+            }
+        }
 
+        function updateInfoBar() {
+            document.getElementById('info-layers').textContent = objects.length + ' layers';
+            document.getElementById('info-size').textContent = sceneWidth + '×' + sceneHeight;
+        }
+
+        function exportScene() {
+            scene.pages[0].objectList = objects;
             const blob = new Blob([JSON.stringify(scene, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'scene_exported.json';
+            a.download = `scene_exported-${Date.now()}.json`;
             a.click();
             URL.revokeObjectURL(url);
+        }
+
+        function exportScenePNG() {
+            // Re-draw without selection
+            const prevSelected = selectedObject;
+            selectedObject = null;
+            draw();
+
+            const link = document.createElement('a');
+            link.download = `scene_export_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+
+            selectedObject = prevSelected;
+            draw();
+        }
+
+        function importScene(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.pages && data.pages[0] && data.pages[0].objectList) {
+                        scene = data;
+                        objects = scene.pages[0].objectList;
+                        sceneWidth = scene.PageWidths?.double || sceneWidth || 1024;
+                        sceneHeight = scene.PageHeights?.double || sceneHeight || 512;
+                    } else if (Array.isArray(data)) {
+                        objects = data;
+                        if (!sceneWidth) sceneWidth = 1024;
+                        if (!sceneHeight) sceneHeight = 512;
+                        if (!scene) scene = { pages: [{ objectList: objects }], PageWidths: { double: sceneWidth }, PageHeights: { double: sceneHeight } };
+                        else scene.pages[0].objectList = objects;
+                    } else {
+                        alert('Invalid JSON format. Expected scene with pages.objectList or an array of objects.');
+                        return;
+                    }
+
+                    // Re-init all objects (same as loadScene)
+                    objects.forEach(obj => {
+                        if (typeof obj.RotateDegree === 'undefined') obj.RotateDegree = 0;
+                        if (typeof obj.IsVisible === 'undefined') obj.IsVisible = true;
+                        if (typeof obj.opacity === 'undefined') {
+                            obj.opacity = obj.effects?.transparency?.value ?? (obj.Alpha ? parseInt(obj.Alpha) : 100);
+                        }
+                        if (typeof obj.locked === 'undefined') obj.locked = false;
+                        if (!obj.effects) obj.effects = {};
+                        const eDef = { brightness:50, contrast:50, saturation:50, hue:50, grayscale:0, blur:0, tint:0, vignette:0, transparency:100 };
+                        Object.keys(eDef).forEach(k => {
+                            if (!obj.effects[k]) obj.effects[k] = { value: eDef[k] };
+                        });
+                        if (!obj.effects.tint.color) obj.effects.tint.color = '#000000';
+                        if (obj.type === 'text') {
+                            if (!obj.textShadow) obj.textShadow = { textEffect:'none', angle:0, distance:0, shadowBlur:0, shadowColor:'rgb(252,252,252)', transparency:0, shadowOffsetX:0, shadowOffsetY:0 };
+                            if (!obj.outLine) obj.outLine = { textEffect:'none', strokeWidth:0, strokeColor:'#000000' };
+                            if (!obj.verticalAlign) obj.verticalAlign = 'Middle';
+                            if (obj.fontFamily && !obj.FontFamily) obj.FontFamily = obj.fontFamily;
+                            if (obj.fontSize && !obj.FontSize) obj.FontSize = obj.fontSize;
+                            if (obj.color && !obj.Color) obj.Color = obj.color;
+                            if (obj.lineSpacing && !obj.LineHeight) obj.LineHeight = parseFloat(obj.lineSpacing);
+                            if (obj.isBold && !obj.FontWeight) obj.FontWeight = 'bold';
+                            if (obj.isItalic && !obj.FontStyle) obj.FontStyle = 'italic';
+                            if (obj.isUnderline && !obj.TextDecoration) obj.TextDecoration = 'underline';
+                            if (obj.isJustifyCenter) obj.TextAlign = 'center';
+                            else if (obj.isJustifyRight) obj.TextAlign = 'right';
+                            else if (obj.isJustifyLeft) obj.TextAlign = 'left';
+                            else if (obj.isJustify) obj.TextAlign = 'justify';
+                            if (obj.IsHtml && obj.Value && !obj.Text) {
+                                try {
+                                    const decoded = decodeURIComponent(obj.Value);
+                                    const tmp = document.createElement('div');
+                                    tmp.innerHTML = decoded;
+                                    obj.Text = tmp.textContent || tmp.innerText || '';
+                                } catch(err) { obj.Text = 'Text'; }
+                            }
+                            if (!obj.Text) obj.Text = 'Text';
+                            if (typeof obj.isBulletList === 'undefined') obj.isBulletList = false;
+                            if (typeof obj.isNumberList === 'undefined') obj.isNumberList = false;
+                            if (typeof obj.isSubScript === 'undefined') obj.isSubScript = false;
+                            if (typeof obj.isSupperScript === 'undefined') obj.isSupperScript = false;
+                            if (typeof obj.isCurved === 'undefined') obj.isCurved = false;
+                            if (typeof obj.curveRadius === 'undefined') obj.curveRadius = 200;
+                            if (typeof obj.IsHtml === 'undefined') obj.IsHtml = true;
+                            if (!obj.ColorSystem) obj.ColorSystem = 'RGB';
+                        }
+                        if (obj.type === 'shape') {
+                            if (!obj.DefaultColor) obj.DefaultColor = 'rgba(255,255,255,1)';
+                            if (!obj.shapeType) obj.shapeType = 'rectangle';
+                            if (typeof obj.StrokeWidth === 'undefined') obj.StrokeWidth = 0;
+                            if (!obj.StrokeColor) obj.StrokeColor = '#000000';
+                        }
+                    });
+
+                    // Reload images
+                    images = {};
+                    await preloadImages();
+                    // Init canvas if not already done (e.g. initial loadScene failed)
+                    if (!canvas) initCanvas();
+                    selectedObject = null;
+                    historyStack = [];
+                    historyIndex = -1;
+                    canvas.width = sceneWidth;
+                    canvas.height = sceneHeight;
+                    renderLayersList();
+                    updatePropertiesPanel();
+                    updateEffectsPanel();
+                    updateInfoBar();
+                    draw();
+                    saveHistory();
+                } catch(err) {
+                    alert('Error parsing JSON: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            input.value = ''; // Reset so same file can be re-uploaded
         }
 
         window.onload = loadScene;
